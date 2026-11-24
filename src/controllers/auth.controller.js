@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
@@ -57,6 +59,9 @@ export const register = async (req, res) => {
         email: true,
         name: true,
         phone: true,
+        avatar: true,
+        gender: true,
+        dob: true,
         role: true,
         createdAt: true,
       },
@@ -130,6 +135,9 @@ export const login = async (req, res) => {
         email: user.email,
         name: user.name,
         phone: user.phone,
+        avatar: user.avatar,
+        gender: user.gender,
+        dob: user.dob,
         role: user.role,
       },
     });
@@ -138,6 +146,182 @@ export const login = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Server error during login',
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Get current user profile
+// @route   GET /api/v1/auth/profile
+export const getProfile = async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        avatar: true,
+        gender: true,
+        dob: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: user,
+    });
+  } catch (error) {
+    console.error('Get profile error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while fetching profile',
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Update user profile with optional avatar image upload
+// @route   PUT /api/v1/auth/profile or PATCH /api/v1/auth/profile
+export const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { name, phone, gender, dob, email } = req.body;
+
+    // Fetch existing user data
+    const existingUser = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!existingUser) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    const updateData = {};
+
+    // Update Full Name
+    if (name !== undefined) {
+      updateData.name = name.trim();
+    }
+
+    // Update Phone / Mobile No
+    if (phone !== undefined) {
+      updateData.phone = phone.trim();
+    }
+
+    // Update Gender
+    if (gender !== undefined) {
+      updateData.gender = gender.trim();
+    }
+
+    // Update Date of Birth
+    if (dob !== undefined) {
+      updateData.dob = dob.trim();
+    }
+
+    // Update Email (if changed, ensure uniqueness)
+    if (email !== undefined && email.trim() !== '') {
+      const normalizedEmail = email.toLowerCase().trim();
+      if (normalizedEmail !== existingUser.email.toLowerCase()) {
+        const emailTaken = await prisma.user.findFirst({
+          where: {
+            email: {
+              equals: normalizedEmail,
+              mode: 'insensitive',
+            },
+            NOT: {
+              id: userId,
+            },
+          },
+        });
+
+        if (emailTaken) {
+          return res.status(400).json({
+            success: false,
+            message: 'Email address is already in use by another account',
+          });
+        }
+
+        updateData.email = normalizedEmail;
+      }
+    }
+
+    // Handle avatar image upload
+    if (req.file) {
+      // Store relative path for web access e.g., /uploads/avatars/avatar-123456.jpg
+      const newAvatarUrl = `/uploads/avatars/${req.file.filename}`;
+      updateData.avatar = newAvatarUrl;
+
+      // Clean up previous uploaded image if exists and stored locally
+      if (
+        existingUser.avatar &&
+        existingUser.avatar.startsWith('/uploads/avatars/')
+      ) {
+        const oldFilePath = path.join(
+          process.cwd(),
+          existingUser.avatar.replace(/^\//, '')
+        );
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlink(oldFilePath, (err) => {
+            if (err) console.error('Failed to remove old avatar:', err.message);
+          });
+        }
+      }
+    } else if (req.body.avatar !== undefined) {
+      // If client provides an avatar URL or wishes to remove it
+      updateData.avatar = req.body.avatar ? req.body.avatar.trim() : null;
+    }
+
+    // Check if there is anything to update
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No fields provided to update',
+      });
+    }
+
+    // Perform database update
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        avatar: true,
+        gender: true,
+        dob: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile updated successfully',
+      data: updatedUser,
+    });
+  } catch (error) {
+    console.error('Update profile error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while updating profile',
       error: error.message,
     });
   }

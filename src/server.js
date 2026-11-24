@@ -1,5 +1,6 @@
 import express from 'express';
 import dotenv from 'dotenv';
+import path from 'path';
 import authRoutes from './routes/auth.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 
@@ -9,6 +10,10 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Serve static uploaded files (e.g. avatars)
+app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // Basic health check route
 app.get('/health', (req, res) => {
@@ -23,7 +28,7 @@ app.get('/', (req, res) => {
   res.send('Kinbo Backend API is running');
 });
 
-// Auth Routes
+// Auth & User Profile Routes
 app.use('/api/v1/auth', authRoutes);
 
 app.listen(PORT, async () => {
