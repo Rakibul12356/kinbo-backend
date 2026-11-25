@@ -228,9 +228,11 @@ Handle the end-to-end order placement, pricing snapshots, stock reservations, or
    - Customers can request a return **within 3 days after delivery**.
    - Return requires Admin confirmation.
    - **No automatic restocking upon return:** If the Admin approves a return for restocking, the Admin must update stock manually.
-4. **COD Payment Flow:**
-   - Starts as `UNPAID`.
-   - Automatically transitions to `PAID` once the status is updated to `DELIVERED` and collection is confirmed.
+4. **Strictly 100% Cash on Delivery (COD) – No Online Payment Gateway:**
+   - There are **no online payment gateways** (no cards, bKash, Nagad, Stripe, or SSLCommerz).
+   - Every order is placed exclusively as `COD`.
+   - The order starts with `paymentStatus = UNPAID`.
+   - Automatically transitions to `PAID` once the order is marked as `DELIVERED` and cash collection is confirmed by Admin/Delivery agent.
 5. **Guest Users:** Guest users cannot track orders or make purchases; they must log in.
 
 ### 7.4 API Endpoints

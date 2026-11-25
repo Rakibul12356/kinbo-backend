@@ -210,7 +210,7 @@ Each order must contain the following information:
 
 ### Payment Information
 
-- Payment Method
+- Payment Method (Cash on Delivery / COD only – No online payment)
 - Payment Status
 - Total Product Price
 - Discount Amount
@@ -238,7 +238,8 @@ Admins can update the order status using the following stages:
 
 ### COD Payment Business Logic
 
-- COD orders will initially have an Unpaid status.
+- The platform operates exclusively on Cash on Delivery (COD). There is no online payment gateway (cards, mobile banking, etc.).
+- COD orders will initially have an Unpaid status upon placement.
 - After successful delivery and confirmation that payment has been collected, the payment status will automatically change to Paid.
 
 ## 5.5 Order Details
@@ -688,6 +689,7 @@ The following points have already been answered:
 13. **Will notification settings apply to each Admin individually?** The original note says, “No, also customer.” The exact notification preference behavior for Admins and customers still needs clarification; see Section 15.
 14. **How will Super Sale and Flat discounts be calculated?** The Admin will determine the discount. The exact calculation method still needs clarification; see Section 15.
 15. **If a customer's first order is returned, can the customer receive free delivery again?** No.
+16. **Will online payment gateways (bKash, Nagad, Cards, etc.) be supported?** No. All orders are 100% Cash on Delivery (COD). No online payment integration is required.
 
 ---
 
