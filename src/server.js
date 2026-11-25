@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import authRoutes from './routes/auth.routes.js';
+import userRoutes from './routes/user.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 
 dotenv.config();
@@ -28,8 +29,9 @@ app.get('/', (req, res) => {
   res.send('Kinbo Backend API is running');
 });
 
-// Auth & User Profile Routes
+// Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/users', userRoutes);
 
 app.listen(PORT, async () => {
   console.log(`Server is running on port ${PORT}`);

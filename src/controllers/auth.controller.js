@@ -25,6 +25,13 @@ export const register = async (req, res) => {
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long',
+      });
+    }
+
     const normalizedEmail = email.toLowerCase().trim();
 
     const existingUser = await prisma.user.findFirst({
@@ -50,9 +57,10 @@ export const register = async (req, res) => {
       data: {
         email: normalizedEmail,
         password: hashedPassword,
-        phone: phone || null,
-        name: name || null,
+        phone: phone ? phone.trim() : null,
+        name: name ? name.trim() : null,
         role: 'USER',
+        firstOrderFreeDeliveryUsed: false,
       },
       select: {
         id: true,
@@ -61,8 +69,9 @@ export const register = async (req, res) => {
         phone: true,
         avatar: true,
         gender: true,
-        dob: true,
+        dateOfBirth: true,
         role: true,
+        firstOrderFreeDeliveryUsed: true,
         createdAt: true,
       },
     });
@@ -137,8 +146,9 @@ export const login = async (req, res) => {
         phone: user.phone,
         avatar: user.avatar,
         gender: user.gender,
-        dob: user.dob,
+        dateOfBirth: user.dateOfBirth,
         role: user.role,
+        firstOrderFreeDeliveryUsed: user.firstOrderFreeDeliveryUsed,
       },
     });
   } catch (error) {
@@ -151,8 +161,8 @@ export const login = async (req, res) => {
   }
 };
 
-// @desc    Get current user profile
-// @route   GET /api/v1/auth/profile
+// @desc    Get current user profile / me
+// @route   GET /api/v1/auth/me or GET /api/v1/auth/profile
 export const getProfile = async (req, res) => {
   try {
     const user = await prisma.user.findUnique({
@@ -164,8 +174,9 @@ export const getProfile = async (req, res) => {
         phone: true,
         avatar: true,
         gender: true,
-        dob: true,
+        dateOfBirth: true,
         role: true,
+        firstOrderFreeDeliveryUsed: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -193,13 +204,12 @@ export const getProfile = async (req, res) => {
 };
 
 // @desc    Update user profile with optional avatar image upload
-// @route   PUT /api/v1/auth/profile or PATCH /api/v1/auth/profile
+// @route   PUT /api/v1/users/profile or PUT /api/v1/auth/profile
 export const updateProfile = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { name, phone, gender, dob, email } = req.body;
+    const { name, phone, gender, dateOfBirth, dob, email } = req.body;
 
-    // Fetch existing user data
     const existingUser = await prisma.user.findUnique({
       where: { id: userId },
     });
@@ -213,27 +223,24 @@ export const updateProfile = async (req, res) => {
 
     const updateData = {};
 
-    // Update Full Name
     if (name !== undefined) {
       updateData.name = name.trim();
     }
 
-    // Update Phone / Mobile No
     if (phone !== undefined) {
       updateData.phone = phone.trim();
     }
 
-    // Update Gender
     if (gender !== undefined) {
       updateData.gender = gender.trim();
     }
 
-    // Update Date of Birth
-    if (dob !== undefined) {
-      updateData.dob = dob.trim();
+    const birthDate = dateOfBirth !== undefined ? dateOfBirth : dob;
+    if (birthDate !== undefined) {
+      updateData.dateOfBirth = birthDate.trim();
     }
 
-    // Update Email (if changed, ensure uniqueness)
+    // Update Email (if changed, verify uniqueness)
     if (email !== undefined && email.trim() !== '') {
       const normalizedEmail = email.toLowerCase().trim();
       if (normalizedEmail !== existingUser.email.toLowerCase()) {
@@ -262,11 +269,10 @@ export const updateProfile = async (req, res) => {
 
     // Handle avatar image upload
     if (req.file) {
-      // Store relative path for web access e.g., /uploads/avatars/avatar-123456.jpg
       const newAvatarUrl = `/uploads/avatars/${req.file.filename}`;
       updateData.avatar = newAvatarUrl;
 
-      // Clean up previous uploaded image if exists and stored locally
+      // Clean up previous uploaded image if stored locally
       if (
         existingUser.avatar &&
         existingUser.avatar.startsWith('/uploads/avatars/')
@@ -282,11 +288,9 @@ export const updateProfile = async (req, res) => {
         }
       }
     } else if (req.body.avatar !== undefined) {
-      // If client provides an avatar URL or wishes to remove it
       updateData.avatar = req.body.avatar ? req.body.avatar.trim() : null;
     }
 
-    // Check if there is anything to update
     if (Object.keys(updateData).length === 0) {
       return res.status(400).json({
         success: false,
@@ -294,7 +298,6 @@ export const updateProfile = async (req, res) => {
       });
     }
 
-    // Perform database update
     const updatedUser = await prisma.user.update({
       where: { id: userId },
       data: updateData,
@@ -305,8 +308,9 @@ export const updateProfile = async (req, res) => {
         phone: true,
         avatar: true,
         gender: true,
-        dob: true,
+        dateOfBirth: true,
         role: true,
+        firstOrderFreeDeliveryUsed: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -322,6 +326,85 @@ export const updateProfile = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: 'Server error while updating profile',
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Change account password (requires verifying current password)
+// @route   PUT /api/v1/users/change-password or PUT /api/v1/auth/change-password
+export const changePassword = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password and new password are required',
+      });
+    }
+
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password and confirm password do not match',
+      });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long',
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from current password',
+      });
+    }
+
+    // Retrieve user with password hash
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    // Verify current password
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Incorrect current password',
+      });
+    }
+
+    // Hash new password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password changed successfully',
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error while changing password',
       error: error.message,
     });
   }

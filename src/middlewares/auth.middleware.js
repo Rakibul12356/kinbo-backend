@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 
+// Verify JWT token and attach user to req.user
 export const protect = async (req, res, next) => {
   try {
     let token;
@@ -34,7 +35,8 @@ export const protect = async (req, res, next) => {
         role: true,
         avatar: true,
         gender: true,
-        dob: true,
+        dateOfBirth: true,
+        firstOrderFreeDeliveryUsed: true,
         createdAt: true,
       },
     });
@@ -56,3 +58,20 @@ export const protect = async (req, res, next) => {
     });
   }
 };
+
+// Role authorization guard (e.g. authorize('ADMIN'), authorize('USER'))
+export const authorize = (...roles) => {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: `Forbidden: Role '${req.user?.role}' is not authorized to access this resource`,
+      });
+    }
+    next();
+  };
+};
+
+// Shorthand guards
+export const adminOnly = authorize('ADMIN');
+export const customerOnly = authorize('USER');
