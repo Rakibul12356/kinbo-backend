@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { notifyAdminsForEvent } from './notification.service.js';
 
 const VALID_TICKET_TYPES = ['SUPPORT', 'COMPLAINT'];
 const VALID_TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'RESOLVED'];
@@ -40,7 +41,7 @@ export const submitTicket = async (payload, userId = null) => {
     resolvedOrderId = order.id;
   }
 
-  return prisma.supportTicket.create({
+  const ticket = await prisma.supportTicket.create({
     data: {
       ticketNumber: generateTicketNumber(),
       userId,
@@ -59,6 +60,18 @@ export const submitTicket = async (payload, userId = null) => {
       },
     },
   });
+
+  await notifyAdminsForEvent({
+    type: normalizedType === 'COMPLAINT' ? 'NEW_COMPLAINT' : 'NEW_SUPPORT_TICKET',
+    title:
+      normalizedType === 'COMPLAINT'
+        ? 'New Customer Complaint'
+        : 'New Support Request',
+    message: `${ticket.ticketNumber}: ${ticket.subject} (${ticket.name})`,
+    entityId: ticket.id,
+  });
+
+  return ticket;
 };
 
 export const getAdminTickets = async (query) => {

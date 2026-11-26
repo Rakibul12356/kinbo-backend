@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { notifyAdminsForEvent } from './notification.service.js';
 
 export const createReview = async (userId, payload) => {
   const { orderId, productId, rating, comment } = payload;
@@ -54,7 +55,7 @@ export const createReview = async (userId, payload) => {
     );
   }
 
-  return prisma.review.create({
+  const review = await prisma.review.create({
     data: {
       userId,
       productId,
@@ -67,6 +68,15 @@ export const createReview = async (userId, payload) => {
       product: { select: { id: true, name: true, slug: true } },
     },
   });
+
+  await notifyAdminsForEvent({
+    type: 'NEW_REVIEW',
+    title: 'New Customer Review Pending Approval',
+    message: `${parsedRating}-star review submitted for "${review.product.name}"`,
+    entityId: review.id,
+  });
+
+  return review;
 };
 
 export const getPublishedProductReviews = async (productIdOrSlug, query) => {

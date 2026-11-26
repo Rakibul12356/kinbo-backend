@@ -1,5 +1,6 @@
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { notifyCustomer } from './notification.service.js';
 
 export const getNotifiedProducts = async (userId) => {
   const alerts = await prisma.stockAlert.findMany({
@@ -118,6 +119,18 @@ export const unsubscribeFromStockAlert = async (userId, productId) => {
 
 // Triggered automatically when an Admin restocks or re-enables a product
 export const markProductRestockedAlerts = async (productId) => {
+  const waitingAlerts = await prisma.stockAlert.findMany({
+    where: {
+      productId,
+      status: 'OUT_OF_STOCK',
+    },
+    include: {
+      product: { select: { name: true } },
+    },
+  });
+
+  if (waitingAlerts.length === 0) return;
+
   await prisma.stockAlert.updateMany({
     where: {
       productId,
@@ -128,4 +141,14 @@ export const markProductRestockedAlerts = async (productId) => {
       notifiedAt: new Date(),
     },
   });
+
+  for (const alert of waitingAlerts) {
+    await notifyCustomer({
+      recipientId: alert.userId,
+      type: 'PRODUCT_RESTOCKED',
+      title: 'Product Back in Stock!',
+      message: `"${alert.product.name}" is now back in stock and ready to order.`,
+      entityId: productId,
+    });
+  }
 };

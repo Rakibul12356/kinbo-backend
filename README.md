@@ -217,6 +217,23 @@ kinbo-backend/
 | `GET` | `/api/v1/admin/applicants` | Admin | View all applicants (filterable by `jobId`) |
 | `GET` | `/api/v1/admin/applicants/:id` | Admin | View individual applicant details |
 
+### 12. Notifications & Settings
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/notifications` | Protected | View notifications & unread count |
+| `PATCH` | `/api/v1/notifications/read-all` | Protected | Mark all notifications as read |
+| `PATCH` | `/api/v1/notifications/:id/read` | Protected | Mark a notification as read |
+| `DELETE` | `/api/v1/notifications/:id` | Protected | Delete a notification |
+| `GET` | `/api/v1/admin/settings/notifications` | Admin | Get Admin notification preferences |
+| `PUT` | `/api/v1/admin/settings/notifications` | Admin | Toggle Admin notification preferences |
+
+### 13. Admin Analytics & Business Reports
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/admin/analytics/overview` | Admin | KPI cards (Sales, Revenue, New Customers, Returns) & recent orders/returns |
+| `GET` | `/api/v1/admin/analytics/charts?filter=7d` | Admin | Time-series charts (`7d`, `1m`, `3m`, `6m`, `12m`) |
+| `GET` | `/api/v1/admin/analytics/reports` | Admin | Revenue, AOV, 9-stage status counts, Top Products, Top Cities & Support summary |
+
 ---
 
 ## Render Deployment Configuration
