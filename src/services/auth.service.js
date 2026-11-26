@@ -128,10 +128,34 @@ export const updateUserProfile = async (userId, body, uploadedFile) => {
 
   if (name !== undefined) updateData.name = name.trim();
   if (phone !== undefined) updateData.phone = phone.trim();
-  if (gender !== undefined) updateData.gender = gender.trim();
+
+  if (gender !== undefined) {
+    if (gender === null || gender === '') {
+      updateData.gender = null;
+    } else {
+      const normalizedGender = String(gender).toUpperCase().trim();
+      if (!['MALE', 'FEMALE', 'OTHER'].includes(normalizedGender)) {
+        throw new AppError('Gender must be MALE, FEMALE, or OTHER', 400);
+      }
+      updateData.gender = normalizedGender;
+    }
+  }
 
   const birthDate = dateOfBirth !== undefined ? dateOfBirth : dob;
-  if (birthDate !== undefined) updateData.dateOfBirth = birthDate.trim();
+  if (birthDate !== undefined) {
+    if (birthDate === null || birthDate === '') {
+      updateData.dateOfBirth = null;
+    } else {
+      const parsedDate = new Date(birthDate);
+      if (isNaN(parsedDate.getTime())) {
+        throw new AppError(
+          'Invalid dateOfBirth format. Use YYYY-MM-DD (e.g., 1998-05-15)',
+          400
+        );
+      }
+      updateData.dateOfBirth = parsedDate;
+    }
+  }
 
   if (email !== undefined && email.trim() !== '') {
     const normalizedEmail = email.toLowerCase().trim();

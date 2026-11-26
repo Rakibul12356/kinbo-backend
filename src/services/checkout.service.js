@@ -75,7 +75,7 @@ export const calculateCheckoutSummary = async (userId, payload) => {
     }
 
     const product = productMap.get(item.productId);
-    if (!product) {
+    if (!product || !product.isActive || product.deletedAt) {
       throw new AppError(`Product not found: ${item.productId}`, 404);
     }
 

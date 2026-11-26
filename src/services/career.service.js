@@ -15,7 +15,7 @@ export const getOpenJobs = async (query) => {
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
-  const where = { status: 'OPEN' };
+  const where = { status: 'OPEN', deletedAt: null };
 
   if (department) {
     where.department = { contains: department.trim(), mode: 'insensitive' };
@@ -64,6 +64,7 @@ export const getOpenJobById = async (jobId) => {
     where: {
       id: jobId,
       status: 'OPEN',
+      deletedAt: null,
     },
   });
 
@@ -140,11 +141,14 @@ export const applyForJob = async (jobId, payload, uploadedFile) => {
 // ==========================================
 
 export const getAdminJobs = async (query) => {
-  const { status, type, department, search, page = 1, limit = 15 } = query;
+  const { status, type, department, search, includeDeleted, page = 1, limit = 15 } = query;
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
   const where = {};
+  if (includeDeleted !== 'true') {
+    where.deletedAt = null;
+  }
 
   if (status && VALID_JOB_STATUSES.includes(status.toUpperCase())) {
     where.status = status.toUpperCase();
@@ -298,22 +302,20 @@ export const deleteJob = async (jobId) => {
     include: { applications: true },
   });
 
-  if (!job) {
+  if (!job || job.deletedAt) {
     throw new AppError('Job posting not found', 404);
   }
 
-  for (const app of job.applications) {
-    if (app.resumeUrl && app.resumeUrl.startsWith('/uploads/resumes/')) {
-      const filePath = path.join(
-        process.cwd(),
-        app.resumeUrl.replace(/^\//, '')
-      );
-      if (fs.existsSync(filePath)) {
-        fs.unlink(filePath, (err) => {
-          if (err) console.error('Failed to delete resume file:', err.message);
-        });
-      }
-    }
+  // Soft-delete if applicants exist to preserve candidate application records
+  if (job.applications.length > 0) {
+    await prisma.job.update({
+      where: { id: jobId },
+      data: {
+        status: 'CLOSED',
+        deletedAt: new Date(),
+      },
+    });
+    return;
   }
 
   await prisma.job.delete({ where: { id: jobId } });

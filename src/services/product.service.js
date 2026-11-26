@@ -38,7 +38,10 @@ export const getPublicProducts = async (query) => {
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
-  const where = {};
+  const where = {
+    isActive: true,
+    deletedAt: null,
+  };
 
   if (search) {
     where.OR = [
@@ -105,6 +108,8 @@ export const getPublicProducts = async (query) => {
 export const getPublicProductById = async (idOrSlug) => {
   const product = await prisma.product.findFirst({
     where: {
+      isActive: true,
+      deletedAt: null,
       OR: [{ id: idOrSlug }, { slug: idOrSlug }],
     },
     include: {
@@ -148,11 +153,17 @@ export const getPublicProductById = async (idOrSlug) => {
 };
 
 export const getAdminProducts = async (query) => {
-  const { search, categoryId, outOfStock, page = 1, limit = 15 } = query;
+  const { search, categoryId, outOfStock, isActive, includeDeleted, page = 1, limit = 15 } = query;
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
   const where = {};
+  if (includeDeleted !== 'true') {
+    where.deletedAt = null;
+  }
+  if (isActive !== undefined) {
+    where.isActive = isActive === 'true';
+  }
   if (search) {
     where.OR = [
       { name: { contains: search, mode: 'insensitive' } },
@@ -299,6 +310,7 @@ export const updateProduct = async (id, body, files) => {
     subcategoryId,
     brand,
     isFeatured,
+    isActive,
   } = body;
 
   const updateData = {};
@@ -321,6 +333,7 @@ export const updateProduct = async (id, body, files) => {
   if (description !== undefined) updateData.description = description.trim();
   if (brand !== undefined) updateData.brand = brand ? brand.trim() : null;
   if (isFeatured !== undefined) updateData.isFeatured = isFeatured === 'true' || isFeatured === true;
+  if (isActive !== undefined) updateData.isActive = isActive === 'true' || isActive === true;
 
   if (stock !== undefined) {
     const parsedStock = Number(stock);
@@ -385,11 +398,27 @@ export const toggleProductOutOfStock = async (id, isOutOfStockManual) => {
 export const deleteProduct = async (id) => {
   const product = await prisma.product.findUnique({
     where: { id },
-    include: { images: true },
+    include: {
+      images: true,
+      _count: { select: { orderItems: true } },
+    },
   });
 
-  if (!product) {
+  if (!product || product.deletedAt) {
     throw new AppError('Product not found', 404);
+  }
+
+  // Soft-delete products with order history so OrderItem foreign key integrity is preserved
+  if (product._count.orderItems > 0) {
+    await prisma.product.update({
+      where: { id },
+      data: {
+        isActive: false,
+        deletedAt: new Date(),
+        isOutOfStockManual: true,
+      },
+    });
+    return;
   }
 
   for (const img of product.images) {

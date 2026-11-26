@@ -14,6 +14,12 @@ enum Role {
   USER
 }
 
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 enum DeliveryArea {
   INSIDE_DHAKA
   OUTSIDE_DHAKA
@@ -80,26 +86,28 @@ enum JobStatus {
 }
 
 model User {
-  id                         String          @id @default(uuid())
-  email                      String          @unique
+  id                         String               @id @default(uuid())
+  email                      String               @unique
   password                   String
   phone                      String?
   name                       String?
   avatar                     String?
-  gender                     String?
-  dateOfBirth                String?
-  role                       Role            @default(USER)
-  firstOrderFreeDeliveryUsed Boolean         @default(false)
+  gender                     Gender?
+  dateOfBirth                DateTime?            @db.Date
+  role                       Role                 @default(USER)
+  isActive                   Boolean              @default(true)
+  firstOrderFreeDeliveryUsed Boolean              @default(false)
   addresses                  Address[]
   cart                       Cart?
   wishlists                  Wishlist[]
   stockAlerts                StockAlert[]
   orders                     Order[]
+  statusUpdates              OrderStatusHistory[]
   returnRequests             ReturnRequest[]
   reviews                    Review[]
   supportTickets             SupportTicket[]
-  createdAt                  DateTime        @default(now())
-  updatedAt                  DateTime        @updatedAt
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
 }
 
 model Category {
@@ -126,6 +134,7 @@ model Subcategory {
 
   @@unique([categoryId, name])
   @@unique([categoryId, slug])
+  @@index([categoryId])
 }
 
 model Product {
@@ -133,11 +142,13 @@ model Product {
   name               String
   slug               String         @unique
   description        String
-  price              Decimal
-  discountPercent    Float?         @default(0) // e.g., 10 for 10% discount
-  finalPrice         Decimal // Auto-calculated: price - (price * discountPercent / 100)
-  stock              Int            @default(1) // New products must have minimum 1 stock
+  price              Decimal        @db.Decimal(12, 2)
+  discountPercent    Float?         @default(0)
+  finalPrice         Decimal        @db.Decimal(12, 2)
+  stock              Int            @default(1)
   isOutOfStockManual Boolean        @default(false)
+  isActive           Boolean        @default(true)
+  deletedAt          DateTime?
   brand              String?
   isFeatured         Boolean        @default(false)
   categoryId         String
@@ -152,6 +163,10 @@ model Product {
   reviews            Review[]
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([subcategoryId])
+  @@index([isActive, deletedAt, isFeatured])
 }
 
 model ProductImage {
@@ -161,6 +176,8 @@ model ProductImage {
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+
+  @@index([productId])
 }
 
 model Address {
@@ -175,6 +192,8 @@ model Address {
   isDefault     Boolean      @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+
+  @@index([userId])
 }
 
 model Cart {
@@ -197,6 +216,7 @@ model CartItem {
   updatedAt DateTime @updatedAt
 
   @@unique([cartId, productId])
+  @@index([productId])
 }
 
 model Wishlist {
@@ -208,6 +228,7 @@ model Wishlist {
   createdAt DateTime @default(now())
 
   @@unique([userId, productId])
+  @@index([productId])
 }
 
 model StockAlert {
@@ -222,20 +243,21 @@ model StockAlert {
   updatedAt  DateTime         @updatedAt
 
   @@unique([userId, productId])
+  @@index([productId, status])
 }
 
 model Order {
   id                       String               @id @default(uuid())
   orderNumber              String               @unique
   userId                   String
-  user                     User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
-  totalProductPrice        Decimal
-  discountAmount           Decimal
-  regularDeliveryCharge    Decimal
-  deliveryDiscount         Decimal
-  finalDeliveryCharge      Decimal
+  user                     User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  totalProductPrice        Decimal              @db.Decimal(12, 2)
+  discountAmount           Decimal              @db.Decimal(12, 2)
+  regularDeliveryCharge    Decimal              @db.Decimal(12, 2)
+  deliveryDiscount         Decimal              @db.Decimal(12, 2)
+  finalDeliveryCharge      Decimal              @db.Decimal(12, 2)
   isFirstOrderFreeDelivery Boolean              @default(false)
-  finalOrderAmount         Decimal
+  finalOrderAmount         Decimal              @db.Decimal(12, 2)
   deliveryArea             DeliveryArea
   status                   OrderStatus          @default(PENDING)
   paymentMethod            PaymentMethod        @default(COD)
@@ -251,6 +273,10 @@ model Order {
   supportTickets           SupportTicket[]
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model OrderItem {
@@ -258,24 +284,31 @@ model OrderItem {
   orderId         String
   order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId       String
-  product         Product  @relation(fields: [productId], references: [id])
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
   productName     String
   quantity        Int
-  unitPrice       Decimal
+  unitPrice       Decimal  @db.Decimal(12, 2)
   discountPercent Float    @default(0)
-  finalUnitPrice  Decimal
-  totalPrice      Decimal
+  finalUnitPrice  Decimal  @db.Decimal(12, 2)
+  totalPrice      Decimal  @db.Decimal(12, 2)
   createdAt       DateTime @default(now())
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model OrderStatusHistory {
-  id        String      @id @default(uuid())
-  orderId   String
-  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  status    OrderStatus
-  note      String?
-  updatedBy String?
-  createdAt DateTime    @default(now())
+  id            String      @id @default(uuid())
+  orderId       String
+  order         Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status        OrderStatus
+  note          String?
+  updatedBy     String?
+  updatedByUser User?       @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+
+  @@index([orderId])
+  @@index([updatedBy])
 }
 
 model ReturnRequest {
@@ -283,19 +316,22 @@ model ReturnRequest {
   orderId      String       @unique
   order        Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   userId       String
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   reason       String
   status       ReturnStatus @default(PENDING)
   adminNote    String?
-  refundAmount Decimal?
+  refundAmount Decimal?     @db.Decimal(12, 2)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([status])
 }
 
 model Review {
   id        String       @id @default(uuid())
   userId    String
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   productId String
   product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderId   String
@@ -307,6 +343,7 @@ model Review {
   updatedAt DateTime     @updatedAt
 
   @@unique([userId, productId, orderId])
+  @@index([productId, status])
 }
 
 model SupportTicket {
@@ -324,10 +361,14 @@ model SupportTicket {
   type         TicketType   @default(SUPPORT)
   status       TicketStatus @default(OPEN)
   refundIssued Boolean      @default(false)
-  refundAmount Decimal?
+  refundAmount Decimal?     @db.Decimal(12, 2)
   adminRemarks String?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+
+  @@index([userId])
+  @@index([orderId])
+  @@index([status, type])
 }
 
 model Job {
@@ -339,9 +380,12 @@ model Job {
   status       JobStatus        @default(OPEN)
   description  String
   requirements String
+  deletedAt    DateTime?
   applications JobApplication[]
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @updatedAt
+
+  @@index([status, deletedAt])
 }
 
 model JobApplication {
@@ -355,4 +399,6 @@ model JobApplication {
   coverLetter String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([jobId])
 }
