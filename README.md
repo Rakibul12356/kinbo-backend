@@ -203,6 +203,20 @@ kinbo-backend/
 | `PATCH` | `/api/v1/admin/support/:id/status` | Admin | Update ticket status & remarks |
 | `POST` | `/api/v1/admin/support/:id/refund` | Admin | Issue partial/full refund on linked order |
 
+### 11. Careers & Job Applications
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/v1/jobs` | Public | List all open job postings |
+| `GET` | `/api/v1/jobs/:id` | Public | View open job details |
+| `POST` | `/api/v1/jobs/:id/apply` | Public | Submit application with resume upload (`form-data`) or `resumeUrl` |
+| `GET` | `/api/v1/admin/jobs` | Admin | List all jobs (`OPEN` & `CLOSED`) with applicant counts |
+| `POST` | `/api/v1/admin/jobs` | Admin | Create job posting |
+| `PUT` | `/api/v1/admin/jobs/:id` | Admin | Update job posting |
+| `DELETE` | `/api/v1/admin/jobs/:id` | Admin | Delete job posting |
+| `GET` | `/api/v1/admin/jobs/:id/applicants` | Admin | View applicants for a specific job |
+| `GET` | `/api/v1/admin/applicants` | Admin | View all applicants (filterable by `jobId`) |
+| `GET` | `/api/v1/admin/applicants/:id` | Admin | View individual applicant details |
+
 ---
 
 ## Render Deployment Configuration

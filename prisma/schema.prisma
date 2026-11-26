@@ -67,6 +67,18 @@ enum TicketStatus {
   RESOLVED
 }
 
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  INTERN
+  CONTRACT
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
 model User {
   id                         String          @id @default(uuid())
   email                      String          @unique
@@ -316,4 +328,31 @@ model SupportTicket {
   adminRemarks String?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+}
+
+model Job {
+  id           String           @id @default(uuid())
+  title        String
+  department   String
+  location     String
+  type         JobType          @default(FULL_TIME)
+  status       JobStatus        @default(OPEN)
+  description  String
+  requirements String
+  applications JobApplication[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model JobApplication {
+  id          String   @id @default(uuid())
+  jobId       String
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  fullName    String
+  email       String
+  phone       String
+  resumeUrl   String
+  coverLetter String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

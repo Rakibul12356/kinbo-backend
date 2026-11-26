@@ -152,3 +152,69 @@ export const uploadProductImagesMiddleware = (req, res, next) => {
     next();
   });
 };
+
+// ==========================================
+// JOB APPLICATION RESUME UPLOAD
+// ==========================================
+
+const resumeUploadDir = path.join(process.cwd(), 'uploads', 'resumes');
+
+if (!fs.existsSync(resumeUploadDir)) {
+  fs.mkdirSync(resumeUploadDir, { recursive: true });
+}
+
+const resumeStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, resumeUploadDir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `resume-${uniqueSuffix}${ext}`);
+  },
+});
+
+const resumeFileFilter = (req, file, cb) => {
+  const allowedMimeTypes = [
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  ];
+
+  if (allowedMimeTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(
+      new Error('Invalid resume format. Only PDF, DOC, and DOCX files are allowed.'),
+      false
+    );
+  }
+};
+
+export const uploadResume = multer({
+  storage: resumeStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: resumeFileFilter,
+});
+
+export const uploadResumeMiddleware = (req, res, next) => {
+  const upload = uploadResume.single('resume');
+
+  upload(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+          success: false,
+          message: 'Resume size exceeds maximum limit of 5MB',
+        });
+      }
+      return res.status(400).json({ success: false, message: err.message });
+    } else if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+
+    next();
+  });
+};

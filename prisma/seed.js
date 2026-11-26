@@ -627,6 +627,55 @@ async function main() {
   });
 
   console.log('Seeded SupportTickets');
+
+  // 13. Seed Jobs & JobApplications
+  let job1 = await prisma.job.findFirst({ where: { title: 'Backend Node.js Developer' } });
+  if (!job1) {
+    job1 = await prisma.job.create({
+      data: {
+        title: 'Backend Node.js Developer',
+        department: 'Engineering',
+        location: 'Dhaka (Hybrid)',
+        type: 'FULL_TIME',
+        status: 'OPEN',
+        description: 'Build scalable REST APIs using Node.js, Express, and Prisma ORM.',
+        requirements: '1+ years of experience with Node.js, PostgreSQL, and REST APIs.',
+      },
+    });
+  }
+
+  let job2 = await prisma.job.findFirst({ where: { title: 'Digital Marketing Intern' } });
+  if (!job2) {
+    job2 = await prisma.job.create({
+      data: {
+        title: 'Digital Marketing Intern',
+        department: 'Marketing',
+        location: 'Dhaka (On-site)',
+        type: 'INTERN',
+        status: 'OPEN',
+        description: 'Assist with social media campaigns, SEO, and product promotions.',
+        requirements: 'Strong communication skills and passion for e-commerce.',
+      },
+    });
+  }
+
+  const existingApp = await prisma.jobApplication.findFirst({
+    where: { jobId: job1.id, email: 'candidate.karim@gmail.com' },
+  });
+  if (!existingApp) {
+    await prisma.jobApplication.create({
+      data: {
+        jobId: job1.id,
+        fullName: 'Karim Ahmed',
+        email: 'candidate.karim@gmail.com',
+        phone: '01611223344',
+        resumeUrl: 'https://example.com/resumes/karim-ahmed-cv.pdf',
+        coverLetter: 'Excited to contribute to the Kinbo engineering team!',
+      },
+    });
+  }
+
+  console.log('Seeded Jobs & JobApplications');
   console.log('All tables seeded successfully!');
 }
 
