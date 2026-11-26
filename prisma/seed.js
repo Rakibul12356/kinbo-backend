@@ -676,6 +676,55 @@ async function main() {
   }
 
   console.log('Seeded Jobs & JobApplications');
+
+  // 14. Seed AdminNotificationSetting & Sample Notifications
+  await prisma.adminNotificationSetting.upsert({
+    where: { adminId: admin.id },
+    update: {},
+    create: {
+      adminId: admin.id,
+      notifyNewOrder: true,
+      notifyCancelledOrder: true,
+      notifySupportComplaint: true,
+      notifyReview: true,
+    },
+  });
+
+  const existingNotifCount = await prisma.notification.count({
+    where: { recipientId: admin.id },
+  });
+  if (existingNotifCount === 0) {
+    await prisma.notification.createMany({
+      data: [
+        {
+          recipientId: admin.id,
+          type: 'NEW_ORDER',
+          title: 'New Order Received',
+          message: `Order ${order2.orderNumber} placed for ${order2.finalOrderAmount} BDT`,
+          entityId: order2.id,
+          isRead: false,
+        },
+        {
+          recipientId: admin.id,
+          type: 'NEW_REVIEW',
+          title: 'New Review Pending Approval',
+          message: `4-star review submitted for "${shirtProduct.name}"`,
+          entityId: shirtProduct.id,
+          isRead: false,
+        },
+        {
+          recipientId: customer1.id,
+          type: 'ORDER_STATUS_UPDATE',
+          title: 'Order Status Updated',
+          message: `Your order ${order1.orderNumber} has been DELIVERED.`,
+          entityId: order1.id,
+          isRead: true,
+        },
+      ],
+    });
+  }
+
+  console.log('Seeded Notifications & AdminNotificationSetting');
   console.log('All tables seeded successfully!');
 }
 

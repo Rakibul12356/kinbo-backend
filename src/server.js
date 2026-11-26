@@ -15,6 +15,8 @@ import reviewRoutes from './routes/review.routes.js';
 import customerRoutes from './routes/customer.routes.js';
 import supportRoutes from './routes/support.routes.js';
 import careerRoutes from './routes/career.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
+import analyticsRoutes from './routes/analytics.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 import { notFound, errorHandler } from './middlewares/error.middleware.js';
 
@@ -57,6 +59,8 @@ app.use('/api/v1', reviewRoutes);
 app.use('/api/v1/admin/customers', customerRoutes);
 app.use('/api/v1', supportRoutes);
 app.use('/api/v1', careerRoutes);
+app.use('/api/v1', notificationRoutes);
+app.use('/api/v1/admin/analytics', analyticsRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);

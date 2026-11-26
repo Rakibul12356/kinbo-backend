@@ -85,6 +85,16 @@ enum JobStatus {
   CLOSED
 }
 
+enum NotificationType {
+  NEW_ORDER
+  CANCELLED_ORDER
+  NEW_SUPPORT_TICKET
+  NEW_COMPLAINT
+  NEW_REVIEW
+  ORDER_STATUS_UPDATE
+  PRODUCT_RESTOCKED
+}
+
 model User {
   id                         String               @id @default(uuid())
   email                      String               @unique
@@ -106,7 +116,9 @@ model User {
   returnRequests             ReturnRequest[]
   reviews                    Review[]
   supportTickets             SupportTicket[]
-  createdAt                  DateTime             @default(now())
+  notifications              Notification[]
+  notificationSettings       AdminNotificationSetting?
+  createdAt                  DateTime                  @default(now())
   updatedAt                  DateTime             @updatedAt
 }
 
@@ -401,4 +413,31 @@ model JobApplication {
   updatedAt   DateTime @updatedAt
 
   @@index([jobId])
+}
+
+model Notification {
+  id          String           @id @default(uuid())
+  recipientId String
+  recipient   User             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  title       String
+  message     String
+  type        NotificationType
+  entityId    String?
+  isRead      Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+
+  @@index([recipientId, isRead])
+  @@index([createdAt])
+}
+
+model AdminNotificationSetting {
+  id                     String   @id @default(uuid())
+  adminId                String   @unique
+  admin                  User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  notifyNewOrder         Boolean  @default(true)
+  notifyCancelledOrder   Boolean  @default(true)
+  notifySupportComplaint Boolean  @default(true)
+  notifyReview           Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 }

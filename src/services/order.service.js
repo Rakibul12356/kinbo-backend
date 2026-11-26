@@ -2,6 +2,7 @@ import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { calculateCheckoutSummary } from './checkout.service.js';
 import { shouldPreserveFreeDeliveryOnCancel } from './delivery.service.js';
+import { notifyAdminsForEvent, notifyCustomer } from './notification.service.js';
 
 const ALL_ORDER_STATUSES = [
   'PENDING',
@@ -88,7 +89,7 @@ export const createOrder = async (userId, payload) => {
   const usedCartItems = !Array.isArray(items) || items.length === 0;
   const orderNumber = generateOrderNumber();
 
-  return prisma.$transaction(async (tx) => {
+  const createdOrder = await prisma.$transaction(async (tx) => {
     const order = await tx.order.create({
       data: {
         orderNumber,
@@ -147,6 +148,15 @@ export const createOrder = async (userId, payload) => {
 
     return order;
   });
+
+  await notifyAdminsForEvent({
+    type: 'NEW_ORDER',
+    title: 'New Order Received',
+    message: `Order ${createdOrder.orderNumber} placed for ${createdOrder.finalOrderAmount} BDT`,
+    entityId: createdOrder.id,
+  });
+
+  return createdOrder;
 };
 
 export const getMyOrders = async (userId, query) => {
@@ -252,7 +262,7 @@ export const cancelMyOrder = async (userId, orderId, reason) => {
     order.isFirstOrderFreeDelivery &&
     shouldPreserveFreeDeliveryOnCancel(order.status);
 
-  return prisma.$transaction(async (tx) => {
+  const cancelledOrder = await prisma.$transaction(async (tx) => {
     if (order.stockDeducted) {
       for (const item of order.items) {
         await tx.product.update({
@@ -291,6 +301,15 @@ export const cancelMyOrder = async (userId, orderId, reason) => {
       },
     });
   });
+
+  await notifyAdminsForEvent({
+    type: 'CANCELLED_ORDER',
+    title: 'Order Cancelled by Customer',
+    message: `Order ${cancelledOrder.orderNumber} was cancelled at ${order.status} stage`,
+    entityId: cancelledOrder.id,
+  });
+
+  return cancelledOrder;
 };
 
 export const requestOrderReturn = async (userId, orderId, reason) => {
@@ -470,7 +489,7 @@ export const updateOrderStatus = async (adminId, orderId, payload) => {
     throw new AppError(`Order is already in '${newStatus}' status`, 400);
   }
 
-  return prisma.$transaction(async (tx) => {
+  const updatedOrder = await prisma.$transaction(async (tx) => {
     let stockDeducted = order.stockDeducted;
     let paymentStatus = order.paymentStatus;
     let deliveredAt = order.deliveredAt;
@@ -555,6 +574,25 @@ export const updateOrderStatus = async (adminId, orderId, payload) => {
       },
     });
   });
+
+  if (newStatus === 'CANCELLED') {
+    await notifyAdminsForEvent({
+      type: 'CANCELLED_ORDER',
+      title: 'Order Cancelled',
+      message: `Order ${updatedOrder.orderNumber} has been cancelled`,
+      entityId: updatedOrder.id,
+    });
+  }
+
+  await notifyCustomer({
+    recipientId: order.userId,
+    type: 'ORDER_STATUS_UPDATE',
+    title: 'Order Status Updated',
+    message: `Your order ${updatedOrder.orderNumber} is now ${newStatus}`,
+    entityId: updatedOrder.id,
+  });
+
+  return updatedOrder;
 };
 
 export const updateOrderPaymentStatus = async (adminId, orderId, paymentStatus) => {
