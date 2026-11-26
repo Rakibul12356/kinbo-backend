@@ -29,6 +29,6 @@ export const seedAdmin = async () => {
     }
   } catch (error) {
     // If DB is not connected yet, log notice without crashing server
-    console.log('ℹ️ Note: Database connection or tables not ready yet for admin check:', error.message);
+    console.log('Note: Database connection or tables not ready yet for admin check:', error.message);
   }
 };

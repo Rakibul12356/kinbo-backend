@@ -92,36 +92,31 @@ Admins can create a new product using the following fields:
 | **Field** | **Requirement** |
 | --- | --- |
 | Product Name | Required |
-| Product Buy Price | Required; Admin only |
-| Selling Price | Required |
+| Price | Required |
+| Discount Percentage (%) | Optional (Default 0%; Final Price auto-calculated) |
 | Description | Required |
 | Stock | Required; minimum 1 |
 | Category | Required |
 | Subcategory | Optional |
 | Brand | Optional |
-| Discount Price | Optional |
-| Discount Type | Super Sale / Flat |
 
-### Product Buy Price
+### Discount Calculation Rule
 
-- Visible only to Admins.
-- Must not be exposed through public product APIs.
-- Used for individual product profit calculations.
+- Admins enter the regular `Price` and optional `Discount Percentage` (0% to 100%).
+- The backend automatically calculates the final discounted price: `Final Price = Price - (Price * Discount % / 100)`.
 
 ## 3.3 Edit Product
 
 Admins can update:
 
 - Product Name
-- Product Buy Price
-- Selling Price
+- Price
+- Discount Percentage (%)
 - Description
 - Stock (can be 0)
 - Category
 - Subcategory
 - Brand
-- Discount Price
-- Discount Type
 
 ## 3.4 Delete Product
 
@@ -197,8 +192,7 @@ Each order must contain the following information:
 
 - Product Name
 - Quantity
-- Product Price
-- Product Buy Price (Admin only)
+- Product Price (and applied Discount)
 
 ### Delivery Information
 
@@ -537,17 +531,12 @@ Business Rules:
 - Calculate revenue from delivered orders.
 - Exclude returned or refunded amounts.
 
-## 14.3 Product Cost
+## 14.3 Discount Calculation
 
-- The Buy Price is private and visible only to Admins.
-- It is used for individual product profit calculations.
+- Apply product `discountPercent` directly to the product `price` (`finalPrice = price - (price * discountPercent / 100)`).
+- Order totals also account for any applicable coupons, delivery charges, and refunds.
 
-## 14.4 Profit
-
-- Calculate product profit using the selling price and buy price.
-- Consider discounts, shipping costs, refunds, and other expenses.
-
-## 14.5 Stock
+## 14.4 Stock
 
 - Reduce stock after order confirmation.
 - Validate available stock before confirming an order.
@@ -570,10 +559,9 @@ Business Rules:
 
 The following points still need to be confirmed before final backend implementation:
 
-1. **How will partial returns affect revenue and profit?** This has not yet been defined.
+1. **How will partial returns affect revenue?** This has not yet been defined.
 2. **How will notification preferences work for Admins and customers?** The note indicates that the settings are not limited to each Admin and may also apply to customers, but the exact behavior needs confirmation.
-3. **How will Super Sale and Flat discounts be calculated?** The Admin will determine the discount, but the exact calculation method or meaning of each discount type still needs clarification.
-4. **How will the system determine whether an address is Inside Dhaka or Outside Dhaka?** At this stage, customers will select the delivery location during checkout. A better or more automated method may be implemented later.
+3. **How will the system determine whether an address is Inside Dhaka or Outside Dhaka?** At this stage, customers will select the delivery location during checkout. A better or more automated method may be implemented later.
 
 # 16. Development Planning Stages
 
@@ -687,7 +675,7 @@ The following points have already been answered:
 11. **Can customers edit or delete their reviews?** No.
 12. **Will all Admin lists support pagination, sorting, and filtering?** Yes.
 13. **Will notification settings apply to each Admin individually?** The original note says, “No, also customer.” The exact notification preference behavior for Admins and customers still needs clarification; see Section 15.
-14. **How will Super Sale and Flat discounts be calculated?** The Admin will determine the discount. The exact calculation method still needs clarification; see Section 15.
+14. **How will product discounts be calculated?** Discounts are strictly percentage-based (`discountPercent`). The backend calculates `finalPrice = price - (price * discountPercent / 100)`.
 15. **If a customer's first order is returned, can the customer receive free delivery again?** No.
 16. **Will online payment gateways (bKash, Nagad, Cards, etc.) be supported?** No. All orders are 100% Cash on Delivery (COD). No online payment integration is required.
 

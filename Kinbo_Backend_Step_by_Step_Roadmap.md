@@ -11,7 +11,7 @@ This document breaks down the complete requirements from `Ecommerce_Project_Requ
 | **Step 1** | **Database Schema & Architecture Foundation** | Prisma Schema, Supabase connection, global error handler, response standardizer |
 | **Step 2** | **Authentication, Authorization & User Profile** | JWT auth, Role guards (`ADMIN`, `USER`), Profile management, Security |
 | **Step 3** | **Category & Subcategory Management** | Hierarchical categories, CRUD, Slug generation |
-| **Step 4** | **Product & Inventory Management** | Product CRUD, Buy price isolation (Admin-only), Multiple images, Stock rules, Search & Filter |
+| **Step 4** | **Product & Inventory Management** | Product CRUD, Percentage discount auto-calculation, Multiple images, Stock rules, Search & Filter |
 | **Step 5** | **Customer Address, Cart, Wishlist & Stock Alert** | Multi-address with default flag, Persistent cart, Wishlist, Restock notification waitlist |
 | **Step 6** | **Delivery Charge Engine & First-Order Free Delivery** | Inside/Outside Dhaka rates, First-order free delivery tracking, Cancellation benefit preservation |
 | **Step 7** | **Order Lifecycle Management (9 Stages & COD)** | Order creation, Stock deduction & restoration, 9-stage order status, COD auto-payment logic |
@@ -20,7 +20,7 @@ This document breaks down the complete requirements from `Ecommerce_Project_Requ
 | **Step 10** | **Support Tickets & Complaints** | One-way customer ticket submission (with optional Order ID), Admin status workflows, Refund requests |
 | **Step 11** | **Careers & Job Applications** | Job posting CRUD, Public job listing, Candidate application submission & resume viewing |
 | **Step 12** | **Notification System & Preferences** | Order & restock alerts, Admin event triggers, Notification settings toggle |
-| **Step 13** | **Admin Dashboard Overview & Business Analytics** | Sales/Revenue KPIs, Chart date filters (7d/1m/3m/6m/12m), Profit calculation, Status counts |
+| **Step 13** | **Admin Dashboard Overview & Business Analytics** | Sales/Revenue KPIs, Chart date filters (7d/1m/3m/6m/12m), Top products/cities, Status counts |
 
 ---
 
@@ -100,28 +100,29 @@ Organize products into hierarchical categories and subcategories.
 Allow Admins to manage inventory and product details, while customers and guests can browse, search, and filter.
 
 ### 4.2 Database Models
-- **`DiscountType` (Enum):** `SUPER_SALE`, `FLAT`
 - **`Product` Model:**
-  - `id`, `name`, `slug` (unique), `description`, `buyPrice` (Decimal, Admin-only), `sellingPrice` (Decimal), `discountPrice` (Decimal, optional), `discountType` (`DiscountType`, optional), `stock` (Int, minimum 1 on create), `isOutOfStockManual` (Boolean, default `false`), `categoryId`, `subcategoryId` (optional), `brand` (optional), `isFeatured` (Boolean), timestamps.
+  - `id`, `name`, `slug` (unique), `description`, `price` (Decimal), `discountPercent` (Float, default `0`), `finalPrice` (Decimal, auto-calculated), `stock` (Int, minimum 1 on create), `isOutOfStockManual` (Boolean, default `false`), `categoryId`, `subcategoryId` (optional), `brand` (optional), `isFeatured` (Boolean), timestamps.
 - **`ProductImage` Model:**
   - `id`, `url`, `isPrimary` (Boolean), `productId`.
 
 ### 4.3 Business Logic & Rules
-1. **Buy Price Secrecy:** `buyPrice` is **strictly hidden** from all public APIs; visible and editable **only by Admins** for profit calculations.
+1. **Percentage Discount Auto-Calculation:**
+   - Admin provides `price` and optional `discountPercent` (0 to 100).
+   - Backend automatically calculates and stores `finalPrice = price - (price * discountPercent / 100)`.
 2. **Stock Rules:**
    - Newly created products must have a minimum initial stock of 1.
    - Existing products can drop to 0 stock.
    - Products can be manually toggled as "Out of Stock" by Admin.
    - Out-of-stock products cannot be ordered.
-3. **Multiple Images:** Products support multiple image URLs with one primary flag.
-4. **Pagination & Filtering:** Support pagination, category filter, price range, and search by name/description.
+3. **Multiple Images:** Products support multiple image uploads/URLs with one primary flag.
+4. **Pagination & Filtering:** Support pagination, category filter, price range (using `finalPrice`), and search by name/description/brand.
 
 ### 4.4 API Endpoints
-- `GET /api/v1/products` – Public: List active products (supports search, category, min/max price, sort, pagination; `buyPrice` excluded).
+- `GET /api/v1/products` – Public: List active products (supports search, category, min/max price, sort, pagination).
 - `GET /api/v1/products/:idOrSlug` – Public: Get product details with images, category, and approved reviews.
-- `GET /api/v1/admin/products` – Admin only: List all products including `buyPrice`, exact stock, and out-of-stock indicators.
-- `POST /api/v1/admin/products` – Admin only: Create product (`buyPrice`, `sellingPrice`, `stock` >= 1, `categoryId`, images).
-- `PUT /api/v1/admin/products/:id` – Admin only: Update product details.
+- `GET /api/v1/admin/products` – Admin only: List all products with stock and out-of-stock indicators.
+- `POST /api/v1/admin/products` – Admin only: Create product (`price`, `discountPercent`, `stock` >= 1, `categoryId`, images).
+- `PUT /api/v1/admin/products/:id` – Admin only: Update product details and recalculate `finalPrice`.
 - `PATCH /api/v1/admin/products/:id/out-of-stock` – Admin only: Manually toggle out-of-stock status.
 - `DELETE /api/v1/admin/products/:id` – Admin only: Delete product.
 
@@ -211,7 +212,7 @@ Handle the end-to-end order placement, pricing snapshots, stock reservations, or
 - **`Order` Model:**
   - `id`, `orderNumber`, `userId`, `totalProductPrice` (Decimal), `discountAmount` (Decimal), `regularDeliveryCharge` (Decimal), `deliveryDiscount` (Decimal), `finalDeliveryCharge` (Decimal), `isFirstOrderFreeDelivery` (Boolean), `finalOrderAmount` (Decimal), `status` (`OrderStatus`, default `PENDING`), `paymentMethod` (`PaymentMethod`), `paymentStatus` (`PaymentStatus`, default `UNPAID`), `shippingAddress` (JSON snapshot: customer name, phone, address, city, area), `cancelledAtStage` (`OrderStatus`, nullable), `deliveredAt`, timestamps.
 - **`OrderItem` Model:**
-  - `id`, `orderId`, `productId`, `productName`, `quantity`, `sellingPrice`, `buyPrice` (Admin snapshot), `totalPrice`.
+  - `id`, `orderId`, `productId`, `productName`, `quantity`, `unitPrice` (Decimal), `discountPercent` (Float), `finalUnitPrice` (Decimal), `totalPrice` (Decimal).
 - **`OrderStatusHistory` Model:**
   - `id`, `orderId`, `status`, `note`, `updatedBy` (Admin/User ID), `createdAt`.
 - **`ReturnRequest` Model:**
@@ -244,7 +245,7 @@ Handle the end-to-end order placement, pricing snapshots, stock reservations, or
   - `POST /api/v1/orders/:id/return` – Customer: Request return within 3 days of delivery.
 - **Admin Endpoints:**
   - `GET /api/v1/admin/orders` – Admin only: View all orders with search (Order ID, Customer Name, Email, Phone), filter by status/date, pagination.
-  - `GET /api/v1/admin/orders/:id` – Admin only: Complete order details including `buyPrice` and profit margin.
+  - `GET /api/v1/admin/orders/:id` – Admin only: Complete order details including pricing breakdown and status history.
   - `PATCH /api/v1/admin/orders/:id/status` – Admin only: Advance order status through the 9 stages (`Processing` -> `Confirmed` -> ... -> `Delivered`).
   - `PATCH /api/v1/admin/orders/:id/payment-status` – Admin only: Update payment status.
   - `GET /api/v1/admin/returns` – Admin only: View and manage all customer return requests.
@@ -392,9 +393,7 @@ Deliver real-time KPI metrics, revenue/sales charts with multi-range time filter
 ### 13.2 Business Logic & Rules
 1. **Sales Metric:** Counted strictly upon **successful delivery** (`status = DELIVERED`).
 2. **Revenue Metric:** Calculated from delivered orders **minus** refunded and returned amounts.
-3. **Profit Calculation:**  
-   $$\text{Profit} = \text{Selling Price} - \text{Buy Price} - \text{Discounts} - \text{Delivery Expense} - \text{Refunds}$$
-4. **Time Range Filters:** Charts and KPIs must support standard aggregation intervals:
+3. **Time Range Filters:** Charts and KPIs must support standard aggregation intervals:
    - Last 7 Days
    - Last 1 Month
    - Last 3 Months

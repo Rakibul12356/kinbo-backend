@@ -95,3 +95,60 @@ export const uploadAvatarMiddleware = (req, res, next) => {
     next();
   });
 };
+
+
+// ==========================================
+// PRODUCT MULTIPLE IMAGES UPLOAD
+// ==========================================
+
+const productUploadDir = path.join(process.cwd(), 'uploads', 'products');
+
+if (!fs.existsSync(productUploadDir)) {
+  fs.mkdirSync(productUploadDir, { recursive: true });
+}
+
+const productStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, productUploadDir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `product-${uniqueSuffix}${ext}`);
+  },
+});
+
+export const uploadProductImages = multer({
+  storage: productStorage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // প্রতিটি ছবি সর্বোচ্চ 5MB
+  },
+  fileFilter,
+});
+
+// একসাথে সর্বোচ্চ ৫টি ছবি আপলোড সাপোর্ট ('images' ফিল্ড নামে)
+export const uploadProductImagesMiddleware = (req, res, next) => {
+  const upload = uploadProductImages.array('images', 5);
+
+  upload(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+          success: false,
+          message: 'Each image size must be under 5MB',
+        });
+      }
+      if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+        return res.status(400).json({
+          success: false,
+          message: 'Maximum 5 product images are allowed at once',
+        });
+      }
+      return res.status(400).json({ success: false, message: err.message });
+    } else if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+
+    next();
+  });
+};
