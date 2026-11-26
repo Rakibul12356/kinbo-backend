@@ -111,6 +111,17 @@ export const getPublicProductById = async (idOrSlug) => {
       category: { select: { id: true, name: true, slug: true } },
       subcategory: { select: { id: true, name: true, slug: true } },
       images: { select: { id: true, url: true, isPrimary: true } },
+      reviews: {
+        where: { status: 'PUBLISHED' },
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          rating: true,
+          comment: true,
+          createdAt: true,
+          user: { select: { id: true, name: true, avatar: true } },
+        },
+      },
     },
   });
 
@@ -118,8 +129,20 @@ export const getPublicProductById = async (idOrSlug) => {
     throw new AppError('Product not found', 404);
   }
 
+  const totalReviews = product.reviews.length;
+  const averageRating =
+    totalReviews > 0
+      ? Number(
+          (
+            product.reviews.reduce((sum, r) => sum + r.rating, 0) / totalReviews
+          ).toFixed(1)
+        )
+      : 0;
+
   return {
     ...product,
+    averageRating,
+    totalReviews,
     isOutOfStock: product.stock <= 0 || product.isOutOfStockManual,
   };
 };

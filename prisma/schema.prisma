@@ -50,6 +50,11 @@ enum ReturnStatus {
   REJECTED
 }
 
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+}
+
 model User {
   id                         String       @id @default(uuid())
   email                      String       @unique
@@ -67,6 +72,7 @@ model User {
   stockAlerts                StockAlert[]
   orders                     Order[]
   returnRequests             ReturnRequest[]
+  reviews                    Review[]
   createdAt                  DateTime     @default(now())
   updatedAt                  DateTime     @updatedAt
 }
@@ -118,6 +124,7 @@ model Product {
   wishlists          Wishlist[]
   stockAlerts        StockAlert[]
   orderItems         OrderItem[]
+  reviews            Review[]
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 }
@@ -214,6 +221,7 @@ model Order {
   items                    OrderItem[]
   statusHistory            OrderStatusHistory[]
   returnRequest            ReturnRequest?
+  reviews                  Review[]
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
 }
@@ -255,4 +263,21 @@ model ReturnRequest {
   refundAmount Decimal?
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
+}
+
+model Review {
+  id        String       @id @default(uuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderId   String
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([userId, productId, orderId])
 }
