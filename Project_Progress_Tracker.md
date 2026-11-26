@@ -15,3 +15,4 @@ This file tracks the exact completion status of every backend development step d
 | **Step 3** | **Category & Subcategory Management** | ✅ Completed | `Category` & `Subcategory` models, `category.service.js`, `category.controller.js`, `category.routes.js` |
 | **Step 4** | **Product & Inventory Management** | ✅ Completed (Migrate DB pending) | `Product`, `ProductImage`, `product.service.js`, `product.controller.js`, `product.routes.js` (Service + Controller pattern) |
 | **Step 5** | **Customer Address, Cart, Wishlist & Stock Alert** | ✅ Completed (Migrate DB pending) | `Address`, `Cart`, `CartItem`, `Wishlist`, `StockAlert` models, services, controllers, and routes |
+| **Step 6** | **Delivery Charge Engine & First-Order Free Delivery** | ✅ Completed | `delivery.service.js`, `checkout.service.js`, `checkout.controller.js`, `checkout.routes.js` |

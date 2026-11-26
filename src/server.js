@@ -9,6 +9,7 @@ import addressRoutes from './routes/address.routes.js';
 import cartRoutes from './routes/cart.routes.js';
 import wishlistRoutes from './routes/wishlist.routes.js';
 import stockAlertRoutes from './routes/stockAlert.routes.js';
+import checkoutRoutes from './routes/checkout.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 import { notFound, errorHandler } from './middlewares/error.middleware.js';
 
@@ -45,6 +46,7 @@ app.use('/api/v1/addresses', addressRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/v1/wishlist', wishlistRoutes);
 app.use('/api/v1/notified-products', stockAlertRoutes);
+app.use('/api/v1/checkout', checkoutRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);
