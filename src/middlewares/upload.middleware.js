@@ -121,12 +121,12 @@ const productStorage = multer.diskStorage({
 export const uploadProductImages = multer({
   storage: productStorage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // প্রতিটি ছবি সর্বোচ্চ 5MB
+    fileSize: 5 * 1024 * 1024, // 5MB limit per image
   },
   fileFilter,
 });
 
-// একসাথে সর্বোচ্চ ৫টি ছবি আপলোড সাপোর্ট ('images' ফিল্ড নামে)
+// Support uploading up to 5 images under the 'images' field name
 export const uploadProductImagesMiddleware = (req, res, next) => {
   const upload = uploadProductImages.array('images', 5);
 

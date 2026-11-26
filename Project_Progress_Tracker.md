@@ -11,6 +11,6 @@ This file tracks the exact completion status of every backend development step d
 | Step | Module | Status | Notes / Implemented Files |
 | :--- | :--- | :---: | :--- |
 | **Step 1** | **Database Schema & Architecture Foundation** | ✅ Completed | `src/config/prisma.js`, `src/server.js`, `.env`, Prisma 6 + Supabase |
-| **Step 2** | **Authentication, Authorization & User Profile** | ✅ Completed | `auth.controller.js`, `user.controller.js`, `auth.middleware.js`, `upload.middleware.js`, `auth.routes.js`, `user.routes.js`, `seedAdmin.js` |
-| **Step 3** | **Category & Subcategory Management** | ✅ Completed | `Category` & `Subcategory` models, `category.controller.js`, `category.routes.js` |
-| **Step 4** | **Product & Inventory Management** | 🔄 In Progress | `Product`, `ProductImage`, `price`, `discountPercent` auto-calculation, Multiple images, Stock rules |
+| **Step 2** | **Authentication, Authorization & User Profile** | ✅ Completed | `auth.service.js`, `auth.controller.js`, `user.controller.js`, `auth.middleware.js`, `upload.middleware.js`, `auth.routes.js`, `user.routes.js`, `seedAdmin.js` |
+| **Step 3** | **Category & Subcategory Management** | ✅ Completed | `Category` & `Subcategory` models, `category.service.js`, `category.controller.js`, `category.routes.js` |
+| **Step 4** | **Product & Inventory Management** | ✅ Completed (Migrate DB pending) | `Product`, `ProductImage`, `product.service.js`, `product.controller.js`, `product.routes.js` (Service + Controller pattern) |

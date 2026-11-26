@@ -13,11 +13,11 @@ import { uploadProductImagesMiddleware } from '../middlewares/upload.middleware.
 
 const router = express.Router();
 
-// Public Product Routes (Guest ও Customer-দের জন্য)
+// Public product routes (Guest and Customer)
 router.get('/products', getPublicProducts);
 router.get('/products/:idOrSlug', getPublicProductById);
 
-// Admin Product Management Routes
+// Admin product management routes
 router.get('/admin/products', protect, adminOnly, getAdminProducts);
 router.post('/admin/products', protect, adminOnly, uploadProductImagesMiddleware, createProduct);
 router.put('/admin/products/:id', protect, adminOnly, uploadProductImagesMiddleware, updateProduct);

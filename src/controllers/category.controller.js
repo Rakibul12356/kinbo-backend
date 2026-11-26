@@ -1,28 +1,10 @@
-import prisma from '../config/prisma.js';
-
-const createSlug = (text) => {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-};
-
-// ==========================================
-// CATEGORY CONTROLLERS
-// ==========================================
+import * as categoryService from '../services/category.service.js';
 
 // @desc    Get all categories with their subcategories
-// @route   GET /api/v1/categories (Public)
-export const getCategories = async (req, res) => {
+// @route   GET /api/v1/categories
+export const getCategories = async (req, res, next) => {
   try {
-    const categories = await prisma.category.findMany({
-      include: {
-        subcategories: true, 
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const categories = await categoryService.getAllCategories();
 
     return res.status(200).json({
       success: true,
@@ -30,61 +12,30 @@ export const getCategories = async (req, res) => {
       data: categories,
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Get single category by ID or slug
-// @route   GET /api/v1/categories/:id (Public)
-export const getCategoryById = async (req, res) => {
+// @route   GET /api/v1/categories/:id
+export const getCategoryById = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    const category = await categoryService.getCategoryByIdOrSlug(req.params.id);
 
-    const category = await prisma.category.findFirst({
-      where: {
-        OR: [{ id: id }, { slug: id }],
-      },
-      include: { subcategories: true },
+    return res.status(200).json({
+      success: true,
+      data: category,
     });
-
-    if (!category) {
-      return res.status(404).json({ success: false, message: 'Category not found' });
-    }
-
-    return res.status(200).json({ success: true, data: category });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Create new category
-// @route   POST /api/v1/categories (Admin Only)
-export const createCategory = async (req, res) => {
+// @route   POST /api/v1/categories
+export const createCategory = async (req, res, next) => {
   try {
-    const { name, image, description } = req.body;
-
-    if (!name || name.trim() === '') {
-      return res.status(400).json({ success: false, message: 'Category name is required' });
-    }
-
-    const slug = createSlug(name);
-
-    const existing = await prisma.category.findFirst({
-      where: { OR: [{ name: name.trim() }, { slug }] },
-    });
-
-    if (existing) {
-      return res.status(400).json({ success: false, message: 'Category already exists' });
-    }
-
-    const category = await prisma.category.create({
-      data: {
-        name: name.trim(),
-        slug,
-        image: image || null,
-        description: description || null,
-      },
-    });
+    const category = await categoryService.createCategory(req.body);
 
     return res.status(201).json({
       success: true,
@@ -92,34 +43,15 @@ export const createCategory = async (req, res) => {
       data: category,
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Update category
-// @route   PUT /api/v1/categories/:id (Admin Only)
-export const updateCategory = async (req, res) => {
+// @route   PUT /api/v1/categories/:id
+export const updateCategory = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { name, image, description } = req.body;
-
-    const existing = await prisma.category.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'Category not found' });
-    }
-
-    const updateData = {};
-    if (name) {
-      updateData.name = name.trim();
-      updateData.slug = createSlug(name);
-    }
-    if (image !== undefined) updateData.image = image;
-    if (description !== undefined) updateData.description = description;
-
-    const updated = await prisma.category.update({
-      where: { id },
-      data: updateData,
-    });
+    const updated = await categoryService.updateCategory(req.params.id, req.body);
 
     return res.status(200).json({
       success: true,
@@ -127,61 +59,30 @@ export const updateCategory = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Delete category
-// @route   DELETE /api/v1/categories/:id (Admin Only)
-export const deleteCategory = async (req, res) => {
+// @route   DELETE /api/v1/categories/:id
+export const deleteCategory = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    await categoryService.deleteCategory(req.params.id);
 
-    const existing = await prisma.category.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'Category not found' });
-    }
-
-    await prisma.category.delete({ where: { id } });
-
-    return res.status(200).json({ success: true, message: 'Category deleted successfully' });
+    return res.status(200).json({
+      success: true,
+      message: 'Category deleted successfully',
+    });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
-// ==========================================
-// SUBCATEGORY CONTROLLERS
-// ==========================================
-
 // @desc    Create subcategory under a category
-// @route   POST /api/v1/categories/subcategories (Admin Only)
-export const createSubcategory = async (req, res) => {
+// @route   POST /api/v1/categories/subcategories
+export const createSubcategory = async (req, res, next) => {
   try {
-    const { name, categoryId } = req.body;
-
-    if (!name || !categoryId) {
-      return res.status(400).json({
-        success: false,
-        message: 'Name and categoryId are required',
-      });
-    }
-
-    // চেক করা প্যারেন্ট ক্যাটাগরি আছে কি না
-    const parentCategory = await prisma.category.findUnique({ where: { id: categoryId } });
-    if (!parentCategory) {
-      return res.status(404).json({ success: false, message: 'Parent Category not found' });
-    }
-
-    const slug = createSlug(name);
-
-    const subcategory = await prisma.subcategory.create({
-      data: {
-        name: name.trim(),
-        slug,
-        categoryId,
-      },
-    });
+    const subcategory = await categoryService.createSubcategory(req.body);
 
     return res.status(201).json({
       success: true,
@@ -189,43 +90,15 @@ export const createSubcategory = async (req, res) => {
       data: subcategory,
     });
   } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(400).json({
-        success: false,
-        message: 'Subcategory with this name already exists in this category',
-      });
-    }
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Update subcategory
-// @route   PUT /api/v1/categories/subcategories/:id (Admin Only)
-export const updateSubcategory = async (req, res) => {
+// @route   PUT /api/v1/categories/subcategories/:id
+export const updateSubcategory = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { name, categoryId } = req.body;
-
-    const existing = await prisma.subcategory.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'Subcategory not found' });
-    }
-
-    const updateData = {};
-    if (name) {
-      updateData.name = name.trim();
-      updateData.slug = createSlug(name);
-    }
-    if (categoryId) {
-      const parent = await prisma.category.findUnique({ where: { id: categoryId } });
-      if (!parent) return res.status(404).json({ success: false, message: 'New Category ID not found' });
-      updateData.categoryId = categoryId;
-    }
-
-    const updated = await prisma.subcategory.update({
-      where: { id },
-      data: updateData,
-    });
+    const updated = await categoryService.updateSubcategory(req.params.id, req.body);
 
     return res.status(200).json({
       success: true,
@@ -233,25 +106,21 @@ export const updateSubcategory = async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
 
 // @desc    Delete subcategory
-// @route   DELETE /api/v1/categories/subcategories/:id (Admin Only)
-export const deleteSubcategory = async (req, res) => {
+// @route   DELETE /api/v1/categories/subcategories/:id
+export const deleteSubcategory = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    await categoryService.deleteSubcategory(req.params.id);
 
-    const existing = await prisma.subcategory.findUnique({ where: { id } });
-    if (!existing) {
-      return res.status(404).json({ success: false, message: 'Subcategory not found' });
-    }
-
-    await prisma.subcategory.delete({ where: { id } });
-
-    return res.status(200).json({ success: true, message: 'Subcategory deleted successfully' });
+    return res.status(200).json({
+      success: true,
+      message: 'Subcategory deleted successfully',
+    });
   } catch (error) {
-    return res.status(500).json({ success: false, message: error.message });
+    next(error);
   }
 };
