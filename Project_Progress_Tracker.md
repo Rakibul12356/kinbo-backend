@@ -14,3 +14,4 @@ This file tracks the exact completion status of every backend development step d
 | **Step 2** | **Authentication, Authorization & User Profile** | ✅ Completed | `auth.service.js`, `auth.controller.js`, `user.controller.js`, `auth.middleware.js`, `upload.middleware.js`, `auth.routes.js`, `user.routes.js`, `seedAdmin.js` |
 | **Step 3** | **Category & Subcategory Management** | ✅ Completed | `Category` & `Subcategory` models, `category.service.js`, `category.controller.js`, `category.routes.js` |
 | **Step 4** | **Product & Inventory Management** | ✅ Completed (Migrate DB pending) | `Product`, `ProductImage`, `product.service.js`, `product.controller.js`, `product.routes.js` (Service + Controller pattern) |
+| **Step 5** | **Customer Address, Cart, Wishlist & Stock Alert** | ✅ Completed (Migrate DB pending) | `Address`, `Cart`, `CartItem`, `Wishlist`, `StockAlert` models, services, controllers, and routes |

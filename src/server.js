@@ -5,6 +5,10 @@ import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import categoryRoutes from './routes/category.routes.js';
 import productRoutes from './routes/product.routes.js';
+import addressRoutes from './routes/address.routes.js';
+import cartRoutes from './routes/cart.routes.js';
+import wishlistRoutes from './routes/wishlist.routes.js';
+import stockAlertRoutes from './routes/stockAlert.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 import { notFound, errorHandler } from './middlewares/error.middleware.js';
 
@@ -37,6 +41,10 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1', productRoutes);
+app.use('/api/v1/addresses', addressRoutes);
+app.use('/api/v1/cart', cartRoutes);
+app.use('/api/v1/wishlist', wishlistRoutes);
+app.use('/api/v1/notified-products', stockAlertRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);

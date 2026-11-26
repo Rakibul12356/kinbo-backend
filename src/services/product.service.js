@@ -3,6 +3,7 @@ import path from 'path';
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { createSlug } from '../utils/slug.js';
+import { markProductRestockedAlerts } from './stockAlert.service.js';
 
 const calculateFinalPrice = (price, discountPercent = 0) => {
   const numPrice = Number(price);
@@ -318,7 +319,7 @@ export const updateProduct = async (id, body, files) => {
     };
   }
 
-  return prisma.product.update({
+  const updatedProduct = await prisma.product.update({
     where: { id },
     data: updateData,
     include: {
@@ -327,6 +328,12 @@ export const updateProduct = async (id, body, files) => {
       images: true,
     },
   });
+
+  if (existing.stock <= 0 && updatedProduct.stock > 0 && !updatedProduct.isOutOfStockManual) {
+    await markProductRestockedAlerts(id);
+  }
+
+  return updatedProduct;
 };
 
 export const toggleProductOutOfStock = async (id, isOutOfStockManual) => {
@@ -335,7 +342,7 @@ export const toggleProductOutOfStock = async (id, isOutOfStockManual) => {
     throw new AppError('Product not found', 404);
   }
 
-  return prisma.product.update({
+  const updated = await prisma.product.update({
     where: { id },
     data: {
       isOutOfStockManual:
@@ -344,6 +351,12 @@ export const toggleProductOutOfStock = async (id, isOutOfStockManual) => {
           : !existing.isOutOfStockManual,
     },
   });
+
+  if (existing.isOutOfStockManual && !updated.isOutOfStockManual && updated.stock > 0) {
+    await markProductRestockedAlerts(id);
+  }
+
+  return updated;
 };
 
 export const deleteProduct = async (id) => {
