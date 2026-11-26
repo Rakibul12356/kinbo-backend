@@ -4,6 +4,7 @@ import path from 'path';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
+import categoryRoutes from './routes/category.routes.js';
 
 dotenv.config();
 
@@ -38,3 +39,8 @@ app.listen(PORT, async () => {
   // Automatically check/seed default admin
   await seedAdmin();
 });
+
+
+//category and sub category routes
+
+app.use('/api/v1/categories', categoryRoutes);

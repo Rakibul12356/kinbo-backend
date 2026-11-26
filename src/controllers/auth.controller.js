@@ -161,7 +161,6 @@ export const login = async (req, res) => {
   }
 };
 
-// @desc    Get current user profile / me
 // @route   GET /api/v1/auth/me
 export const getProfile = async (req, res) => {
   try {
