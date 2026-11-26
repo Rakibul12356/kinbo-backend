@@ -38,6 +38,7 @@ export const protect = async (req, res, next) => {
         dateOfBirth: true,
         firstOrderFreeDeliveryUsed: true,
         createdAt: true,
+        updatedAt: true,
       },
     });
 

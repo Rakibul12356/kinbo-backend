@@ -162,27 +162,10 @@ export const login = async (req, res) => {
 };
 
 // @desc    Get current user profile / me
-// @route   GET /api/v1/auth/me or GET /api/v1/auth/profile
+// @route   GET /api/v1/auth/me
 export const getProfile = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.id },
-      select: {
-        id: true,
-        email: true,
-        name: true,
-        phone: true,
-        avatar: true,
-        gender: true,
-        dateOfBirth: true,
-        role: true,
-        firstOrderFreeDeliveryUsed: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (!user) {
+    if (!req.user) {
       return res.status(404).json({
         success: false,
         message: 'User not found',
@@ -191,7 +174,7 @@ export const getProfile = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: user,
+      data: req.user,
     });
   } catch (error) {
     console.error('Get profile error:', error);
