@@ -19,3 +19,4 @@ This file tracks the exact completion status of every backend development step d
 | **Step 7** | **Order Lifecycle Management (9 Stages & COD)** | ✅ Completed (Migrate DB pending) | `Order`, `OrderItem`, `OrderStatusHistory`, `ReturnRequest` models, `order.service.js`, `order.controller.js`, `order.routes.js` |
 | **Step 8** | **Review & Rating System** | ✅ Completed | `Review`, `ReviewStatus` models, `review.service.js`, `review.controller.js`, `review.routes.js`, `prisma/seed.js` (All tables seeded) |
 | **Step 9** | **Customer Management (Admin View)** | ✅ Completed | `customer.service.js`, `customer.controller.js`, `customer.routes.js` (`/api/v1/admin/customers`) |
+| **Step 10** | **Support Tickets & Complaints** | ✅ Completed (Migrate DB pending) | `SupportTicket`, `TicketType`, `TicketStatus` models, `support.service.js`, `support.controller.js`, `support.routes.js` |

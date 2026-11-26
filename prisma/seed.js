@@ -592,6 +592,41 @@ async function main() {
   });
 
   console.log('Seeded Reviews (1 Published, 1 Pending)');
+
+  // 12. Seed SupportTickets (1 Guest Support, 1 Customer Complaint)
+  await prisma.supportTicket.upsert({
+    where: { ticketNumber: 'TKT-20261126-1001' },
+    update: {},
+    create: {
+      ticketNumber: 'TKT-20261126-1001',
+      name: 'Guest Visitor',
+      email: 'guest.inquiry@gmail.com',
+      phone: '01912345678',
+      subject: 'Delivery time inquiry for Dhaka',
+      message: 'How many days does it usually take to deliver inside Dhaka?',
+      type: 'SUPPORT',
+      status: 'OPEN',
+    },
+  });
+
+  await prisma.supportTicket.upsert({
+    where: { ticketNumber: 'TKT-20261126-1002' },
+    update: {},
+    create: {
+      ticketNumber: 'TKT-20261126-1002',
+      userId: customer1.id,
+      orderId: order1.id,
+      name: customer1.name,
+      email: customer1.email,
+      phone: customer1.phone,
+      subject: 'Packaging was slightly damaged',
+      message: 'The outer box was dented during delivery, requesting a partial compensation.',
+      type: 'COMPLAINT',
+      status: 'IN_PROGRESS',
+    },
+  });
+
+  console.log('Seeded SupportTickets');
   console.log('All tables seeded successfully!');
 }
 

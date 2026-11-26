@@ -76,3 +76,44 @@ export const authorize = (...roles) => {
 // Shorthand guards
 export const adminOnly = authorize('ADMIN');
 export const customerOnly = authorize('USER');
+
+// Optional authentication for public endpoints that behave better when logged in (e.g. Support)
+export const optionalProtect = async (req, res, next) => {
+  try {
+    let token;
+
+    if (
+      req.headers.authorization &&
+      req.headers.authorization.startsWith('Bearer')
+    ) {
+      token = req.headers.authorization.split(' ')[1];
+    }
+
+    if (!token) {
+      req.user = null;
+      return next();
+    }
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || 'kinbo_default_jwt_secret_key_2026'
+    );
+
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        role: true,
+      },
+    });
+
+    req.user = user || null;
+    next();
+  } catch (error) {
+    req.user = null;
+    next();
+  }
+};

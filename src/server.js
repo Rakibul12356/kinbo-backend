@@ -13,6 +13,7 @@ import checkoutRoutes from './routes/checkout.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import reviewRoutes from './routes/review.routes.js';
 import customerRoutes from './routes/customer.routes.js';
+import supportRoutes from './routes/support.routes.js';
 import { seedAdmin } from './config/seedAdmin.js';
 import { notFound, errorHandler } from './middlewares/error.middleware.js';
 
@@ -53,6 +54,7 @@ app.use('/api/v1/checkout', checkoutRoutes);
 app.use('/api/v1', orderRoutes);
 app.use('/api/v1', reviewRoutes);
 app.use('/api/v1/admin/customers', customerRoutes);
+app.use('/api/v1', supportRoutes);
 
 // Error Handling Middlewares
 app.use(notFound);

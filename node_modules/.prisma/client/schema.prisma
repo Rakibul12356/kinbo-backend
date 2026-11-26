@@ -55,6 +55,17 @@ enum ReviewStatus {
   PUBLISHED
 }
 
+enum TicketType {
+  SUPPORT
+  COMPLAINT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
 model User {
   id                         String          @id @default(uuid())
   email                      String          @unique
@@ -73,6 +84,7 @@ model User {
   orders                     Order[]
   returnRequests             ReturnRequest[]
   reviews                    Review[]
+  supportTickets             SupportTicket[]
   createdAt                  DateTime        @default(now())
   updatedAt                  DateTime        @updatedAt
 }
@@ -223,6 +235,7 @@ model Order {
   statusHistory            OrderStatusHistory[]
   returnRequest            ReturnRequest?
   reviews                  Review[]
+  supportTickets           SupportTicket[]
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
 }
@@ -281,4 +294,25 @@ model Review {
   updatedAt DateTime     @updatedAt
 
   @@unique([userId, productId, orderId])
+}
+
+model SupportTicket {
+  id           String       @id @default(uuid())
+  ticketNumber String       @unique
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId      String?
+  order        Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  name         String
+  email        String
+  phone        String?
+  subject      String
+  message      String
+  type         TicketType   @default(SUPPORT)
+  status       TicketStatus @default(OPEN)
+  refundIssued Boolean      @default(false)
+  refundAmount Decimal?
+  adminRemarks String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 }

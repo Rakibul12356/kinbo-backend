@@ -196,6 +196,9 @@ export const getCustomerDetails = async (customerId) => {
           returnRequest: true,
         },
       },
+      supportTickets: {
+        orderBy: { createdAt: 'desc' },
+      },
     },
   });
 
@@ -253,5 +256,6 @@ export const getCustomerDetails = async (customerId) => {
     savedAddresses: customer.addresses,
     previousDeliveryLocations: Array.from(locationMap.values()),
     orderHistory: customer.orders,
+    supportTickets: customer.supportTickets,
   };
 };
