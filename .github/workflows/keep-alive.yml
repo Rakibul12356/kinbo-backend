@@ -1,0 +1,79 @@
+# Keeps the Render free-tier Web Service awake by pinging /health
+# before the ~15 minute idle spin-down window.
+#
+# Notes:
+# - GitHub scheduled jobs can run a few minutes late; 10m interval leaves buffer.
+# - Cold starts on Render can take 30–90s, so timeout + retries are intentional.
+# - After merge to the default branch, Actions → keep-alive → "Run workflow"
+#   once to confirm it works.
+
+name: Keep Render Awake
+
+on:
+  schedule:
+    # Every 10 minutes (UTC)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keep-alive-render
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Hit health endpoint
+        env:
+          # Optional repo Variable: Settings → Secrets and variables → Actions → Variables
+          # Name: KEEP_ALIVE_URL  Value: https://your-service.onrender.com/health
+          KEEP_ALIVE_URL: ${{ vars.KEEP_ALIVE_URL }}
+        run: |
+          set -euo pipefail
+
+          HEALTH_URL="${KEEP_ALIVE_URL:-https://kinbo-backend.onrender.com/health}"
+
+          echo "Pinging: ${HEALTH_URL}"
+          echo "Started at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          attempt=1
+          max_attempts=3
+          delay_seconds=15
+
+          while [ "$attempt" -le "$max_attempts" ]; do
+            echo "Attempt ${attempt}/${max_attempts}..."
+
+            http_code="$(
+              curl --silent --show-error --output /tmp/keep-alive-body.json \
+                --write-out '%{http_code}' \
+                --connect-timeout 30 \
+                --max-time 90 \
+                --retry 0 \
+                "${HEALTH_URL}" || true
+            )"
+
+            echo "HTTP status: ${http_code}"
+            if [ -f /tmp/keep-alive-body.json ]; then
+              echo "Body:"
+              head -c 500 /tmp/keep-alive-body.json || true
+              echo
+            fi
+
+            if [ "${http_code}" = "200" ]; then
+              echo "Keep-alive OK"
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Not ready yet (likely cold start). Waiting ${delay_seconds}s..."
+              sleep "${delay_seconds}"
+            fi
+
+            attempt=$((attempt + 1))
+          done
+
+          echo "Keep-alive failed after ${max_attempts} attempts"
+          exit 1
