@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
+import { deleteCloudinaryUrl } from '../utils/cloudinaryUpload.js';
 
 const USER_PUBLIC_SELECT = {
   id: true,
@@ -179,20 +180,21 @@ export const updateUserProfile = async (userId, body, uploadedFile) => {
   }
 
   if (uploadedFile) {
-    updateData.avatar = `/uploads/avatars/${uploadedFile.filename}`;
+    updateData.avatar = uploadedFile.secure_url;
 
-    if (
-      existingUser.avatar &&
-      existingUser.avatar.startsWith('/uploads/avatars/')
-    ) {
-      const oldFilePath = path.join(
-        process.cwd(),
-        existingUser.avatar.replace(/^\//, '')
-      );
-      if (fs.existsSync(oldFilePath)) {
-        fs.unlink(oldFilePath, (err) => {
-          if (err) console.error('Failed to remove old avatar:', err.message);
-        });
+    if (existingUser.avatar) {
+      if (existingUser.avatar.includes('res.cloudinary.com')) {
+        await deleteCloudinaryUrl(existingUser.avatar);
+      } else if (existingUser.avatar.startsWith('/uploads/avatars/')) {
+        const oldFilePath = path.join(
+          process.cwd(),
+          existingUser.avatar.replace(/^\//, '')
+        );
+        if (fs.existsSync(oldFilePath)) {
+          fs.unlink(oldFilePath, (err) => {
+            if (err) console.error('Failed to remove old avatar:', err.message);
+          });
+        }
       }
     }
   } else if (avatar !== undefined) {

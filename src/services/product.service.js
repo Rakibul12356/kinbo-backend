@@ -3,6 +3,7 @@ import path from 'path';
 import prisma from '../config/prisma.js';
 import { AppError } from '../utils/AppError.js';
 import { createSlug } from '../utils/slug.js';
+import { deleteCloudinaryUrl } from '../utils/cloudinaryUpload.js';
 import { markProductRestockedAlerts } from './stockAlert.service.js';
 
 const calculateFinalPrice = (price, discountPercent = 0) => {
@@ -256,7 +257,7 @@ export const createProduct = async (body, files) => {
   if (files && files.length > 0) {
     files.forEach((file, idx) => {
       imageRecords.push({
-        url: `/uploads/products/${file.filename}`,
+        url: file.secure_url,
         isPrimary: idx === 0,
       });
     });
@@ -349,7 +350,7 @@ export const updateProduct = async (id, body, files) => {
   if (files && files.length > 0) {
     updateData.images = {
       create: files.map((file) => ({
-        url: `/uploads/products/${file.filename}`,
+        url: file.secure_url,
         isPrimary: existing.images.length === 0,
       })),
     };
@@ -422,7 +423,9 @@ export const deleteProduct = async (id) => {
   }
 
   for (const img of product.images) {
-    if (img.url.startsWith('/uploads/products/')) {
+    if (img.url.includes('res.cloudinary.com')) {
+      await deleteCloudinaryUrl(img.url);
+    } else if (img.url.startsWith('/uploads/products/')) {
       const filePath = path.join(process.cwd(), img.url.replace(/^\//, ''));
       if (fs.existsSync(filePath)) {
         fs.unlink(filePath, (err) => {

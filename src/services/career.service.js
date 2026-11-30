@@ -93,7 +93,7 @@ export const applyForJob = async (jobId, payload, uploadedFile) => {
 
   let finalResumeUrl = resumeUrl ? resumeUrl.trim() : null;
   if (uploadedFile) {
-    finalResumeUrl = `/uploads/resumes/${uploadedFile.filename}`;
+    finalResumeUrl = uploadedFile.secure_url;
   }
 
   if (!finalResumeUrl) {

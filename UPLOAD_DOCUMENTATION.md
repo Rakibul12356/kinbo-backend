@@ -1,15 +1,16 @@
 # Kinbo Backend — Upload & Image Documentation
 
 > **Base URL:** `https://kinbo-backend.onrender.com`  
-> **API Base:** `https://kinbo-backend.onrender.com/api/v1`  
-> **Static files:** `https://kinbo-backend.onrender.com/uploads/...`
+> **API Base:** `https://kinbo-backend.onrender.com/api/v1`
 
 This backend supports a **hybrid image system**:
 
-1. **File upload** (`multipart/form-data`) → saved on server disk under `/uploads/...`
+1. **File upload** (`multipart/form-data`) → uploaded to **Cloudinary** → DB stores full HTTPS URL (`https://res.cloudinary.com/...`)
 2. **External link / URL** (`JSON` or form text field) → stored as-is in the database
 
 If a file is uploaded, **upload wins**. If no file is sent, the API uses the URL/link field (when provided).
+
+> Old local paths like `/uploads/products/...` may still exist in DB from before Cloudinary. Those break on Render after redeploy. Re-upload those images (or set new HTTPS links).
 
 ---
 
