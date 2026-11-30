@@ -4,16 +4,22 @@ import * as orderService from '../services/order.service.js';
 // CUSTOMER ORDER CONTROLLERS
 // ==========================================
 
-// @desc    Place a new COD order
+// @desc    Place a new order (COD or Stripe)
 // @route   POST /api/v1/orders
 export const createOrder = async (req, res, next) => {
   try {
-    const order = await orderService.createOrder(req.user.id, req.body);
+    const result = await orderService.createOrder(req.user.id, req.body);
+
+    const message =
+      result.payment.method === 'STRIPE'
+        ? 'Order created. Complete Stripe payment to confirm the order.'
+        : 'Order placed successfully (Cash on Delivery)';
 
     return res.status(201).json({
       success: true,
-      message: 'Order placed successfully',
-      data: order,
+      message,
+      data: result.order,
+      payment: result.payment,
     });
   } catch (error) {
     next(error);

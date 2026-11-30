@@ -13,6 +13,10 @@ import {
   processReturnRequest,
 } from '../controllers/order.controller.js';
 import {
+  startStripeCheckout,
+  confirmStripePayment,
+} from '../controllers/payment.controller.js';
+import {
   protect,
   adminOnly,
   customerOnly,
@@ -26,6 +30,8 @@ router.get('/orders/my-orders', protect, customerOnly, getMyOrders);
 router.get('/orders/:id', protect, customerOnly, getMyOrderById);
 router.post('/orders/:id/cancel', protect, customerOnly, cancelMyOrder);
 router.post('/orders/:id/return', protect, customerOnly, requestOrderReturn);
+router.post('/orders/:id/pay/stripe', protect, customerOnly, startStripeCheckout);
+router.post('/orders/:id/stripe/confirm', protect, customerOnly, confirmStripePayment);
 
 // Admin Order Management Routes
 router.get('/admin/orders', protect, adminOnly, getAdminOrders);

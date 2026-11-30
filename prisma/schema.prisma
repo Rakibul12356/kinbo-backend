@@ -44,6 +44,7 @@ enum OrderStatus {
 
 enum PaymentMethod {
   COD
+  STRIPE
 }
 
 enum PaymentStatus {
@@ -274,6 +275,9 @@ model Order {
   status                   OrderStatus          @default(PENDING)
   paymentMethod            PaymentMethod        @default(COD)
   paymentStatus            PaymentStatus        @default(UNPAID)
+  stripeCheckoutSessionId  String?              @unique
+  stripePaymentIntentId    String?
+  paidAt                   DateTime?
   shippingAddress          Json
   stockDeducted            Boolean              @default(false)
   cancelledAtStage         OrderStatus?
@@ -288,6 +292,8 @@ model Order {
 
   @@index([userId])
   @@index([status])
+  @@index([paymentStatus])
+  @@index([paymentMethod])
   @@index([createdAt])
 }
 

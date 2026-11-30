@@ -18,6 +18,7 @@ import supportRoutes from './routes/support.routes.js';
 import careerRoutes from './routes/career.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
 import analyticsRoutes from './routes/analytics.routes.js';
+import { stripeWebhook } from './controllers/payment.controller.js';
 import { seedAdmin } from './config/seedAdmin.js';
 import { notFound, errorHandler } from './middlewares/error.middleware.js';
 
@@ -25,6 +26,14 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Stripe webhook needs the raw request body for signature verification.
+// Register this BEFORE express.json().
+app.post(
+  '/api/v1/payments/stripe/webhook',
+  express.raw({ type: 'application/json' }),
+  stripeWebhook
+);
 
 const allowedOrigins = [
   'https://kinbofrontend.vercel.app',
@@ -51,7 +60,12 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({
+  verify: (req, res, buf) => {
+    // Keep a copy if other providers need raw body later
+    req.rawBody = buf;
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 
 // Serve static uploaded files

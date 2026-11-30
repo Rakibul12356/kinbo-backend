@@ -3,6 +3,7 @@ import { AppError } from '../utils/AppError.js';
 import { calculateCheckoutSummary } from './checkout.service.js';
 import { shouldPreserveFreeDeliveryOnCancel } from './delivery.service.js';
 import { notifyAdminsForEvent, notifyCustomer } from './notification.service.js';
+import { createCheckoutSessionForOrder } from './payment.service.js';
 
 const ALL_ORDER_STATUSES = [
   'PENDING',
@@ -41,7 +42,21 @@ const generateOrderNumber = () => {
 };
 
 export const createOrder = async (userId, payload) => {
-  const { addressId, customerName, phone, streetAddress, city, deliveryArea, items } = payload;
+  const {
+    addressId,
+    customerName,
+    phone,
+    streetAddress,
+    city,
+    deliveryArea,
+    items,
+    paymentMethod: rawPaymentMethod = 'COD',
+  } = payload;
+
+  const paymentMethod = String(rawPaymentMethod || 'COD').toUpperCase();
+  if (!['COD', 'STRIPE'].includes(paymentMethod)) {
+    throw new AppError('paymentMethod must be either COD or STRIPE', 400);
+  }
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -88,6 +103,10 @@ export const createOrder = async (userId, payload) => {
 
   const usedCartItems = !Array.isArray(items) || items.length === 0;
   const orderNumber = generateOrderNumber();
+  const historyNote =
+    paymentMethod === 'STRIPE'
+      ? 'Order created. Waiting for Stripe online payment before confirmation.'
+      : 'Order placed by customer (Cash on Delivery)';
 
   const createdOrder = await prisma.$transaction(async (tx) => {
     const order = await tx.order.create({
@@ -103,7 +122,7 @@ export const createOrder = async (userId, payload) => {
         finalOrderAmount: summary.pricing.finalOrderAmount,
         deliveryArea: summary.pricing.deliveryArea,
         status: 'PENDING',
-        paymentMethod: 'COD',
+        paymentMethod,
         paymentStatus: 'UNPAID',
         shippingAddress: shippingSnapshot,
         stockDeducted: false,
@@ -121,7 +140,7 @@ export const createOrder = async (userId, payload) => {
         statusHistory: {
           create: {
             status: 'PENDING',
-            note: 'Order placed by customer (Cash on Delivery)',
+            note: historyNote,
             updatedBy: userId,
           },
         },
@@ -152,11 +171,57 @@ export const createOrder = async (userId, payload) => {
   await notifyAdminsForEvent({
     type: 'NEW_ORDER',
     title: 'New Order Received',
-    message: `Order ${createdOrder.orderNumber} placed for ${createdOrder.finalOrderAmount} BDT`,
+    message:
+      paymentMethod === 'STRIPE'
+        ? `Order ${createdOrder.orderNumber} created (Stripe). Awaiting payment.`
+        : `Order ${createdOrder.orderNumber} placed for ${createdOrder.finalOrderAmount} BDT (COD)`,
     entityId: createdOrder.id,
   });
 
-  return createdOrder;
+  if (paymentMethod === 'COD') {
+    return {
+      order: createdOrder,
+      payment: {
+        method: 'COD',
+        requiresPayment: false,
+        checkoutUrl: null,
+        sessionId: null,
+      },
+    };
+  }
+
+  // Stripe: order exists as UNPAID PENDING; customer must pay via Checkout Session
+  const stripeCheckout = await createCheckoutSessionForOrder(createdOrder);
+
+  return {
+    order: stripeCheckout.order,
+    payment: {
+      method: 'STRIPE',
+      requiresPayment: true,
+      checkoutUrl: stripeCheckout.checkoutUrl,
+      sessionId: stripeCheckout.sessionId,
+    },
+  };
+};
+
+export const startStripePaymentForOrder = async (userId, orderId) => {
+  const order = await prisma.order.findUnique({ where: { id: orderId } });
+
+  if (!order || order.userId !== userId) {
+    throw new AppError('Order not found', 404);
+  }
+
+  const stripeCheckout = await createCheckoutSessionForOrder(order);
+
+  return {
+    order: stripeCheckout.order,
+    payment: {
+      method: 'STRIPE',
+      requiresPayment: true,
+      checkoutUrl: stripeCheckout.checkoutUrl,
+      sessionId: stripeCheckout.sessionId,
+    },
+  };
 };
 
 export const getMyOrders = async (userId, query) => {
@@ -357,7 +422,16 @@ export const requestOrderReturn = async (userId, orderId, reason) => {
 // ==========================================
 
 export const getAdminOrders = async (query) => {
-  const { search, status, paymentStatus, startDate, endDate, page = 1, limit = 15 } = query;
+  const {
+    search,
+    status,
+    paymentStatus,
+    paymentMethod,
+    startDate,
+    endDate,
+    page = 1,
+    limit = 15,
+  } = query;
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
@@ -369,6 +443,10 @@ export const getAdminOrders = async (query) => {
 
   if (paymentStatus && ['UNPAID', 'PAID'].includes(paymentStatus)) {
     where.paymentStatus = paymentStatus;
+  }
+
+  if (paymentMethod && ['COD', 'STRIPE'].includes(String(paymentMethod).toUpperCase())) {
+    where.paymentMethod = String(paymentMethod).toUpperCase();
   }
 
   if (startDate || endDate) {
@@ -489,6 +567,18 @@ export const updateOrderStatus = async (adminId, orderId, payload) => {
     throw new AppError(`Order is already in '${newStatus}' status`, 400);
   }
 
+  // Stripe unpaid orders cannot be confirmed/fulfilled until payment succeeds
+  if (
+    order.paymentMethod === 'STRIPE' &&
+    order.paymentStatus !== 'PAID' &&
+    newStatus !== 'CANCELLED'
+  ) {
+    throw new AppError(
+      'This Stripe order is unpaid. Customer must complete payment before the order can be confirmed or advanced.',
+      400
+    );
+  }
+
   const updatedOrder = await prisma.$transaction(async (tx) => {
     let stockDeducted = order.stockDeducted;
     let paymentStatus = order.paymentStatus;
@@ -544,10 +634,11 @@ export const updateOrderStatus = async (adminId, orderId, payload) => {
       }
     }
 
-    // COD delivery logic: automatically mark Paid upon delivery & cash collection confirmation
+    // COD: mark Paid when delivered and cash is collected.
+    // Stripe orders should already be PAID before fulfillment.
     if (newStatus === 'DELIVERED') {
       deliveredAt = new Date();
-      if (paymentCollected) {
+      if (order.paymentMethod === 'COD' && paymentCollected) {
         paymentStatus = 'PAID';
       }
     }
