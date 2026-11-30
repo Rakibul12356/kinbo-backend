@@ -41,7 +41,7 @@ export const createCheckoutSessionForOrder = async (order) => {
 
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
-    payment_method_types: ['card'],
+    allowed_payment_method_types: ['card'],
     customer_email: order.shippingAddress?.email || undefined,
     line_items: [
       {

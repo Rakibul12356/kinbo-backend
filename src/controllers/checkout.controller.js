@@ -21,9 +21,23 @@ export const calculateSummary = async (req, res, next) => {
       req.body
     );
 
+    // Flatten pricing fields for frontend/docs compatibility
+    // while keeping nested `pricing` for newer clients.
     return res.status(200).json({
       success: true,
-      data: summary,
+      data: {
+        ...summary,
+        totalProductPrice: summary.pricing.totalProductPrice,
+        discountAmount: summary.pricing.productDiscountAmount,
+        productDiscountAmount: summary.pricing.productDiscountAmount,
+        subtotal: summary.pricing.subtotal,
+        deliveryArea: summary.pricing.deliveryArea,
+        regularDeliveryCharge: summary.pricing.regularDeliveryCharge,
+        deliveryDiscount: summary.pricing.deliveryDiscount,
+        finalDeliveryCharge: summary.pricing.finalDeliveryCharge,
+        isFirstOrderFreeDelivery: summary.pricing.isFirstOrderFreeDelivery,
+        finalOrderAmount: summary.pricing.finalOrderAmount,
+      },
     });
   } catch (error) {
     next(error);
