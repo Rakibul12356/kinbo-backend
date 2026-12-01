@@ -2,7 +2,8 @@
 
 > Learn-by-flow documentation. COD stays as before. Stripe uses Checkout Session.
 
-**Base URL:** `https://kinbo-backend.onrender.com/api/v1`
+**Base URL (Vercel):** `https://kinbo-backend-zeta.vercel.app/api/v1`  
+**Previous (Render):** `https://kinbo-backend.onrender.com/api/v1`
 
 ---
 

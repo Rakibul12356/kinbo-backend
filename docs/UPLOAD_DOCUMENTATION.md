@@ -1,7 +1,7 @@
 # Kinbo Backend — Upload & Image Documentation
 
-> **Base URL:** `https://kinbo-backend.onrender.com`  
-> **API Base:** `https://kinbo-backend.onrender.com/api/v1`
+> **Base URL (Vercel):** `https://kinbo-backend-zeta.vercel.app`  
+> **API Base:** `https://kinbo-backend-zeta.vercel.app/api/v1`
 
 This backend supports a **hybrid image system**:
 

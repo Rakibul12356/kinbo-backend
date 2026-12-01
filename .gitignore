@@ -4,6 +4,4 @@ node_modules
 config.bat
 
 # Environment & secrets — never commit
-.env
-.env.*
 !.env.example
