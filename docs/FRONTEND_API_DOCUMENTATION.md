@@ -1,8 +1,8 @@
 # Kinbo E-Commerce API Documentation for Frontend Team
 
-> **Base URL:** `https://kinbo-backend.onrender.com/api/v1` (Development)  
-> **Production Base URL:** [`https://your-domain.com/api/v1](https://kinbo-backend.onrender.com/api/v1)`  
-> **Static Files Base URL:** `https://kinbo-backend.onrender.com/api/v1`
+> **Base URL (Vercel):** `https://kinbo-backend-zeta.vercel.app/api/v1`
+> **Frontend:** `https://kinbofrontend.vercel.app`
+> **Previous Render URL:** `https://kinbo-backend.onrender.com/api/v1`
 
 ## Standard Response Structures
 

@@ -1,7 +1,7 @@
 # Kinbo Backend — Return Request Documentation
 
-> **Base URL:** `https://kinbo-backend.onrender.com`  
-> **API Base:** `https://kinbo-backend.onrender.com/api/v1`
+> **Base URL (Vercel):** `https://kinbo-backend-zeta.vercel.app`  
+> **API Base:** `https://kinbo-backend-zeta.vercel.app/api/v1`
 
 Customer return request পাঠালে Admin কীভাবে list দেখে এবং approve/reject করে — এই doc-এ সেই full flow আছে।
 
